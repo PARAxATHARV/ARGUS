@@ -1,4 +1,6 @@
+import asyncio
 import math
+import sqlite3
 from datetime import date
 from pathlib import Path
 
@@ -8,6 +10,7 @@ import pytest
 from argus.corpus import Corpus, bm25
 from argus.embeddings import Window
 from argus.ingestion import DocumentInput, csv_spans, html_spans, manifest_entries, pdf_spans
+from argus.investigator import DraftInput, InvestigationRun, investigation_tools
 from argus.topics import topic_baseline
 
 
@@ -200,6 +203,40 @@ def test_html_exclusion_versions_the_selected_text(tmp_path):
     assert result["text"] == "Graphite."
     assert result["evidence_id"] != original["evidence_id"]
     assert "Contact details." in corpus.inspect(original["evidence_id"])["text"]
+
+
+def test_investigator_pins_read_only_evidence_and_attaches_only_seen_excerpts(tmp_path):
+    source = tmp_path / "release.html"
+    source.write_text("<main><p>Graphite for the first run.</p></main>", encoding="utf-8")
+    path = tmp_path / "corpus.sqlite3"
+    corpus = Corpus(path)
+    encoder = FixtureEncoder()
+    corpus.ingest(entry(source, split="development"), encoder)
+    reader = Corpus(path, read_only=True)
+    run = InvestigationRun(reader, reader.research_snapshot(None))
+    source.write_text("<main><p>Graphite for the later run.</p></main>", encoding="utf-8")
+    corpus.ingest(entry(source, split="development"), encoder)
+
+    with reader.connection() as conn, pytest.raises(sqlite3.OperationalError, match="readonly"):
+        conn.execute("DELETE FROM versions")
+
+    async def verify_gate():
+        search, _, read, submit = investigation_tools(run)
+        assert "Invalid arguments" in await search.ainvoke({"query": " "})
+        assert (await read.ainvoke({"reference": "E1"}))["status"] == "unseen_reference"
+        draft = DraftInput(findings=[{"claim": "The first release names graphite.", "references": ["E1"]}], gaps=[])
+        assert (await submit.ainvoke(draft.model_dump()))["status"] == "rejected"
+        hits = await search.ainvoke({"query": "graphite"})
+        assert hits["snapshot"] == 1
+        assert hits["hits"][0]["text"] == "Graphite for the first run."
+        assert (await search.ainvoke({"query": "  GRAPHITE  "}))["status"] == "repeated_query"
+        excerpt = await read.ainvoke({"reference": "E1"})
+        assert (await submit.ainvoke(draft.model_dump()))["status"] == "accepted_as_unverified_draft"
+        assert run.report["status"] == "unverified_draft"
+        assert run.report["citations"]["E1"]["evidence_id"] == excerpt["evidence_id"]
+        assert run.report["citations"]["E1"]["text"] == excerpt["text"]
+
+    asyncio.run(verify_gate())
 
 
 def test_hand_calculated_bm25():

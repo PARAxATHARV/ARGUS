@@ -21,4 +21,8 @@ The fixture uses fictional supply-chain records. The command exercises the actua
 
 Follow the [BMW development corpus instructions](docs/bmw-development-corpus.md) to acquire and index 30 source documents and reproduce the supplier lookup. The [graphite pilot](docs/phase1-corpus.md) provides a smaller introductory example. Both use the same local CLI and pinned MiniLM model. Raw inputs and the SQLite databases stay local.
 
+## Run a Phase 2 investigation
+
+Use `uv run --offline --frozen argus query --question 'What lithium products did Livent agree to supply BMW?'` after preparing the BMW corpus and local Ollama. The investigator returns a cited, unverified draft. See the [Phase 2 guide](docs/phase2-investigator.md) for a dependent example, the fixed and single-pass baselines, and the optional Streamlit source inspector.
+
 Use `git pull --ff-only` from the ARGUS checkout to get the latest published changes on `main`.

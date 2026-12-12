@@ -91,8 +91,13 @@ def bm25(tf: int, df: int, count: int, length: int, average: float) -> float:
 
 
 class Corpus:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, read_only: bool = False):
         self.path = path
+        self.read_only = read_only
+        if read_only:
+            if not path.is_file():
+                raise ValueError(f"Corpus database is missing: {path}. Run argus ingest first.")
+            return
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as database:
             database.execute("PRAGMA journal_mode = WAL")
@@ -100,7 +105,8 @@ class Corpus:
 
     @contextmanager
     def connection(self):
-        database = sqlite3.connect(self.path, timeout=10)
+        target = self.path.resolve().as_uri() + "?mode=ro" if self.read_only else self.path
+        database = sqlite3.connect(target, timeout=10, uri=self.read_only)
         database.row_factory = sqlite3.Row
         database.execute("PRAGMA foreign_keys = ON")
         try:
@@ -112,6 +118,17 @@ class Corpus:
     @staticmethod
     def latest(database: sqlite3.Connection) -> int:
         return database.execute("SELECT COALESCE(MAX(snapshot), 0) FROM versions").fetchone()[0]
+
+    def research_snapshot(self, snapshot: int | None) -> int:
+        with self.connection() as database:
+            head = self.latest(database)
+            scope = database.execute("SELECT value FROM settings WHERE key = 'scope'").fetchone()
+        if scope is None or scope["value"] != "research":
+            raise ValueError("An investigator requires an indexed research corpus.")
+        selected = head if snapshot is None else snapshot
+        if not 1 <= selected <= head:
+            raise ValueError(f"Snapshot must be between 1 and {head}.")
+        return selected
 
     @staticmethod
     def identical(database: sqlite3.Connection, digest: str, extraction: str, publication: str):
@@ -300,6 +317,7 @@ class Corpus:
                 "rank": rank, "score": scores[chunk_id], "chunk_id": chunk_id,
                 "evidence_id": row["evidence_id"], "anchor": row["anchor"], "sha256": row["sha256"],
                 "document_id": row["document_id"], "title": metadata["title"], "source_url": metadata["source_url"],
+                "publication_date": metadata["publication_date"],
                 "span_start": row["start_char"], "span_end": row["end_char"],
                 "text": row["excerpt"],
             })

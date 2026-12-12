@@ -1,0 +1,7 @@
+model = "qwen3.5:4b"
+context_tokens = 6144
+
+[limits]
+model_calls = 8
+tool_calls = 12
+seconds = 90

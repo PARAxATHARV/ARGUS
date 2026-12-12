@@ -1,11 +1,11 @@
-"""Deep Agents runtime for the Phase 0 fictional corpus."""
+"""Bounded local Deep Agents runtime and the Phase 0 fictional corpus."""
 
 import asyncio
 import re
 from dataclasses import asdict, dataclass, field
 from importlib.resources import files
 from time import monotonic
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from deepagents import (
     GeneralPurposeSubagentProfile,
@@ -27,8 +27,6 @@ from argus.fixture import Case, Evidence
 OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_MODEL = "qwen3.5:4b"
 SKILL_PATH = "/skills/fixture-evidence/SKILL.md"
-FIXTURE_TOOLS = {"lookup_record", "read_evidence", "submit_report"}
-ALLOWED_TOOLS = FIXTURE_TOOLS | {"read_file", "write_todos"}
 POLICY = """Investigate only the fictional Phase 0 corpus using the supplied tools.
 Use lookup_record with the exact key from the question or an earlier record.
 For a programme's supplier, look up the programme and then use the supplier
@@ -77,14 +75,14 @@ class RunStop(Exception):
     """A deliberate stop enforced outside the model."""
 
 
-@dataclass
-class FixtureRun:
-    records: tuple[Evidence, ...]
+@dataclass(kw_only=True)
+class BoundedRun:
+    report: BaseModel | dict | None = field(init=False, default=None)
+    completion_reason: ClassVar[str] = "draft_accepted"
     limits: Limits = field(default_factory=Limits)
     started: float = field(default_factory=monotonic)
     events: list[dict] = field(default_factory=list)
     seen: set[str] = field(default_factory=set)
-    report: ReportInput | None = None
     model_calls: int = 0
     tool_calls: int = 0
     requested_submission: bool = False
@@ -96,9 +94,16 @@ class FixtureRun:
 
     def check_open(self):
         if self.report is not None:
-            raise RunStop("published")
+            raise RunStop(self.completion_reason)
         if monotonic() - self.started >= self.limits.seconds:
             raise RunStop("deadline")
+
+
+@dataclass
+class FixtureRun(BoundedRun):
+    records: tuple[Evidence, ...]
+    report: ReportInput | None = field(init=False, default=None)
+    completion_reason = "published"
 
     def lookup(self, key: str) -> dict:
         self.check_open()
@@ -182,14 +187,18 @@ def local_model(model_name: str, seconds: float, **kwargs) -> ChatOllama:
         model=model_name,
         base_url=OLLAMA_URL,
         temperature=0,
-        num_ctx=4096,
+        num_ctx=kwargs.pop("num_ctx", 4096),
         reasoning=False,
         client_kwargs={"timeout": seconds, "trust_env": False},
         **kwargs,
     )
 
 
-def build_agent(model: ChatOllama, run: FixtureRun):
+def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_path=None,
+                        reserve_submission=False):
+    allowed_tools = {item.name for item in tools} | {"write_todos"}
+    if skill_path is not None:
+        allowed_tools.add("read_file")
     register_harness_profile(
         f"ollama:{model.model}",
         HarnessProfile(
@@ -204,11 +213,20 @@ def build_agent(model: ChatOllama, run: FixtureRun):
         if run.model_calls >= run.limits.model_calls:
             raise RunStop("model_budget")
         run.model_calls += 1
+        final_turn = reserve_submission and (
+            run.model_calls == run.limits.model_calls or run.tool_calls == run.limits.tool_calls - 1
+        )
+        exposed_tools = {"submit_report"} if final_turn else allowed_tools
         allowed = [
             item for item in request.tools
-            if not isinstance(item, dict) and item.name in ALLOWED_TOOLS
+            if not isinstance(item, dict) and item.name in exposed_tools
         ]
         run.record("model_call", number=run.model_calls, tools=sorted(item.name for item in allowed))
+        if final_turn:
+            return await handler(request.override(
+                tools=allowed,
+                messages=[*request.messages, HumanMessage(content="The search budget is ending. " + submission_message)],
+            ))
         return await handler(request.override(tools=allowed))
 
     @wrap_tool_call
@@ -220,20 +238,21 @@ def build_agent(model: ChatOllama, run: FixtureRun):
         call = request.tool_call
         name = call["name"]
         run.record("tool_call", tool=name, number=run.tool_calls)
-        if name not in ALLOWED_TOOLS or (
-            name == "read_file" and call["args"].get("file_path") != SKILL_PATH
+        if name not in allowed_tools or (
+            name == "read_file" and call["args"].get("file_path") != skill_path
         ):
             run.record("tool_denied", tool=name)
             return ToolMessage(
-                content="This operation is outside the fixture tool permissions.",
+                content="This operation is outside the run's tool permissions.",
                 tool_call_id=call["id"],
                 status="error",
             )
         result = await handler(request)
         if isinstance(result, ToolMessage) and result.status == "error":
-            run.record("tool_error", tool=name)
+            run.record("tool_error", tool=name, detail=str(result.content)[:240],
+                       arguments=str(call["args"])[:240])
         if name == "read_file" and "ARGUS-FIXTURE-ANCHOR" in str(getattr(result, "content", "")):
-            run.record("skill_loaded", path=SKILL_PATH)
+            run.record("skill_loaded", path=skill_path)
         return result
 
     @after_model(can_jump_to=["model"])
@@ -247,25 +266,51 @@ def build_agent(model: ChatOllama, run: FixtureRun):
         run.record("report_required")
         return {
             "jump_to": "model",
-            "messages": [
-                HumanMessage(content=(
-                    "The report gate is still open. Call submit_report with the evidence IDs "
-                    "you retrieved and whether evidence is missing. For a complete gap use "
-                    "evidence_ids=[] and missing_evidence=true. A message without this tool "
-                    "call does not submit a report."
-                ))
-            ],
+            "messages": [HumanMessage(content=submission_message)],
         }
 
     return create_deep_agent(
         model=model,
-        tools=fixture_tools(run),
-        system_prompt=POLICY,
+        tools=tools,
+        system_prompt=policy,
         middleware=[bound_model, bound_tool, request_unsubmitted_report],
         subagents=[],
         backend=StateBackend(),
-        skills=["/skills/"],
+        skills=["/skills/"] if skill_path is not None else None,
     )
+
+
+def build_agent(model: ChatOllama, run: FixtureRun):
+    return build_bounded_agent(
+        model, run, fixture_tools(run),
+        policy=POLICY,
+        skill_path=SKILL_PATH,
+        submission_message=(
+            "The report gate is still open. Call submit_report with the evidence IDs "
+            "you retrieved and whether evidence is missing. For a complete gap use "
+            "evidence_ids=[] and missing_evidence=true. A message without this tool "
+            "call does not submit a report."
+        ),
+    )
+
+
+async def run_bounded_agent(agent, run, inputs: dict) -> str:
+    reason = "ended_without_report"
+    try:
+        with tracing_context(enabled=False):
+            async with asyncio.timeout(max(0, run.limits.seconds - (monotonic() - run.started))):
+                await agent.ainvoke(inputs, config={"recursion_limit": 40})
+    except RunStop as exc:
+        reason = str(exc)
+    except TimeoutError:
+        reason = "deadline"
+    except Exception as exc:
+        reason = "runtime_error"
+        run.record("runtime_error", error_type=type(exc).__name__, detail=str(exc)[:240])
+    if run.report is not None:
+        reason = run.completion_reason
+    run.record("stop", reason=reason)
+    return reason
 
 
 async def investigate(
@@ -277,27 +322,10 @@ async def investigate(
     )
     run = FixtureRun(records=records, limits=limits)
     agent = build_agent(model, run)
-    reason = "ended_without_report"
-    try:
-        with tracing_context(enabled=False):
-            async with asyncio.timeout(limits.seconds):
-                await agent.ainvoke(
-                    {
-                        "messages": [{"role": "user", "content": question}],
-                        "files": {SKILL_PATH: create_file_data(skill)},
-                    },
-                    config={"recursion_limit": 40},
-                )
-    except RunStop as exc:
-        reason = str(exc)
-    except TimeoutError:
-        reason = "deadline"
-    except (OSError, ValueError, RuntimeError) as exc:
-        reason = "runtime_error"
-        run.record("runtime_error", error_type=type(exc).__name__, detail=str(exc)[:240])
-    if run.report is not None:
-        reason = "published"
-    run.record("stop", reason=reason)
+    reason = await run_bounded_agent(agent, run, {
+        "messages": [{"role": "user", "content": question}],
+        "files": {SKILL_PATH: create_file_data(skill)},
+    })
     return {
         "reason": reason,
         "report": run.report.model_dump() if run.report is not None else None,

@@ -1,0 +1,52 @@
+# Phase 2 investigator
+
+ARGUS uses the local Qwen model through Deep Agents. The model chooses lexical or semantic search and can use evidence from one result to form another query. Python pins the SQLite snapshot and optional publication cutoff, controls the tool budgets, and accepts only references that appeared during the current run. It attaches the indexed source text and offsets itself. The database opens read-only for the investigation.
+
+A submitted report is an **unverified draft** with cited findings and any gaps. Citation validation establishes that an excerpt exists and was available to the model. Semantic support, entity identity, policy applicability and numerical accuracy still require verification. A timeout or exhausted run without a submission is reported as a runtime outcome.
+
+## Run a question
+
+From the repository root, with the [BMW corpus](bmw-development-corpus.md), cached MiniLM and local Ollama ready:
+
+```bash
+uv run --offline --frozen argus query \
+  --question 'What lithium products did Livent agree to supply BMW under its February 2021 announcement?'
+```
+
+Omit `--snapshot` to pin the newest version at the start of the investigation. Use `--snapshot 32` to reproduce runs on the expanded local corpus if that is its snapshot number. `--as-of YYYY-MM-DD` filters by source publication date. Evidence references such as `E1` are local to the run. The report attaches their canonical IDs, source URLs and offsets. Run `argus evidence --id EVIDENCE_ID --db artifacts/bmw-development/corpus.sqlite3` through `uv run --offline --frozen` to inspect the full indexed span.
+
+For a tested dependent lookup:
+
+```bash
+uv run --offline --frozen argus query \
+  --question "Which supplier signed BMW Group's December 2019 Australian lithium supply agreement? In the July 2024 Mt Marion update, name the other company that jointly owns the operation with that supplier. Cite each fact separately."
+```
+
+The recorded run searched for the agreement, then used Ganfeng in a follow-up that retrieved the operator update. The draft cited both separately. The [status report](../PROJECT_STATUS.md) records the model’s errors on other phrasings and the Fenix comparison.
+
+The [configuration](../configs/phase2.toml) sets a 6,144-token context and limits of eight model calls, twelve tool calls and 90 seconds. Each model search returns up to two passages. The harness blocks duplicate searches within a run and limits the final turn to draft submission if the model reaches its call budget. Traces in `artifacts/investigations/` record tool calls, retrieved IDs, rejections and the final outcome. A client timeout stops the run. Server-side cancellation has not been measured.
+
+## Inspect sources in Streamlit
+
+```bash
+uv sync --frozen --group ui
+uv run --offline --frozen --group ui streamlit run src/argus/app.py \
+  --server.address 127.0.0.1 --browser.gatherUsageStats false
+```
+
+Use the local address printed by Streamlit. Submit a question, then expand its evidence references to see the excerpt, source date, location in the document and original source link.
+
+## Compare the retrieval paths
+
+```bash
+question="Which salar contains the mine identified in IRMA's audit notice for the supplier that announced a multi-year lithium supply agreement with BMW Group in February 2021?"
+uv run --offline --frozen argus query --question "$question"
+uv run --offline --frozen argus query --question "$question" --strategy single-pass
+uv run --offline --frozen argus query --question "$question" --strategy fixed \
+  --subquestion 'BMW multi-year lithium supply agreement February 2021' \
+  --subquestion 'IRMA lithium mine audit notice salar'
+```
+
+Single-pass retrieves four BM25 passages with the whole question. Fixed retrieval takes two BM25 passages per predefined subquestion and merges repeat hits. Both use the same local generator and draft validation. The adaptive investigator may take additional searches. Record actual calls and unique passages when comparing these runs. This is a development check with one question and no independent scoring.
+
+For the evidence-removal control, build a separate corpus from the same manifest without `irma-livent-fenix-2022` and `irma-fenix-audit`. These are the two sources that identify Fenix in the 30-record corpus. Rerun the same question with `--db` pointing to the control database. The requested location should appear as a gap if it cannot be supported. Keep the original database available to resolve citations from earlier runs.

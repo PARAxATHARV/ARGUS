@@ -5,6 +5,7 @@ import asyncio
 import json
 import platform
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tomllib
@@ -169,6 +170,27 @@ def corpus_commands(commands):
     classify.add_argument("--dev", type=Path, required=True)
 
 
+def run_investigation(args: argparse.Namespace) -> int:
+    from argus.investigator import CONTEXT_TOKENS, investigate, write_trace
+
+    with args.config.open("rb") as stream:
+        config = tomllib.load(stream)
+    model = args.model or config["model"]
+    artifact = next((item for item in local_ollama("/api/tags")["models"] if item["name"] == model), None)
+    if artifact is None:
+        raise ValueError(f"Required local model {model} is missing from Ollama.")
+    result = asyncio.run(investigate(
+        args.question, db=args.db, snapshot=args.snapshot, as_of=args.as_of, model_name=model,
+        model_cache=args.model_cache, limits=Limits(**config["limits"]),
+        strategy=args.strategy, subquestions=tuple(args.subquestion),
+        context_tokens=config.get("context_tokens", CONTEXT_TOKENS),
+    ))
+    result["model_digest"] = artifact["digest"]
+    trace = write_trace(result, args.trace_dir)
+    print(json.dumps({**result, "trace": str(trace)}, ensure_ascii=False, indent=2))
+    return int(result["report"] is None)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="argus")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -180,13 +202,26 @@ def main() -> int:
     phase.add_argument("--trace-dir", type=Path, default=Path("artifacts/phase0"))
     phase.add_argument("--probe-format", action="store_true")
     corpus_commands(commands)
+    query = commands.add_parser("query", help="Run a bounded local investigation and return an unverified draft")
+    query.add_argument("--question", required=True)
+    query.add_argument("--db", type=Path, default=Path("artifacts/bmw-development/corpus.sqlite3"))
+    query.add_argument("--snapshot", type=int)
+    query.add_argument("--as-of", type=date.fromisoformat)
+    query.add_argument("--model", choices=("qwen3.5:2b", "qwen3.5:4b", "qwen3.5:9b"))
+    query.add_argument("--model-cache", type=Path, default=Path("artifacts/models"))
+    query.add_argument("--config", type=Path, default=Path("configs/phase2.toml"))
+    query.add_argument("--trace-dir", type=Path, default=Path("artifacts/investigations"))
+    query.add_argument("--strategy", choices=("agent", "single-pass", "fixed"), default="agent")
+    query.add_argument("--subquestion", action="append", default=[], help="Predefine a fixed retrieval query")
     args = parser.parse_args()
     if args.command == "doctor":
         return doctor()
     try:
         if args.command == "phase0":
             return asyncio.run(phase_zero(args))
+        if args.command == "query":
+            return run_investigation(args)
         return run_corpus(args)
-    except (URLError, OSError, ValueError, KeyError) as exc:
+    except (URLError, OSError, ValueError, KeyError, sqlite3.Error) as exc:
         print(f"ARGUS {args.command}: {exc}", file=sys.stderr)
         return 2
