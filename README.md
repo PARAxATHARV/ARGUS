@@ -19,6 +19,6 @@ The fixture uses fictional supply-chain records. The command exercises the actua
 
 ## Run the Phase 1 retrieval pilot
 
-Follow the [public-source pilot instructions](docs/phase1-corpus.md) to prepare the pinned MiniLM model and the PDF, HTML and CSV inputs. The CLI indexes local manifests, compares BM25 with dense retrieval, and resolves a result back to its cited source. The raw inputs and SQLite database stay local.
+Follow the [BMW lithium corpus instructions](docs/bmw-development-corpus.md) to index the first BMW source family and reproduce the supplier lookup. The [graphite pilot](docs/phase1-corpus.md) provides a smaller introductory example. Both use the same local CLI and pinned MiniLM model. Raw inputs and the SQLite databases stay local.
 
 Use `git pull --ff-only` from the ARGUS checkout to get the latest published changes on `main`.

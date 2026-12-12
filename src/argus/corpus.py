@@ -144,7 +144,10 @@ class Corpus:
 
     def ingest(self, entry: DocumentInput, encoder: Encoder) -> dict:
         data, digest = read_document(entry)
-        extraction = stable_id("phase1-v1", entry.format, entry.html_selector, entry.csv_key)
+        extraction_options = ("phase1-v1", entry.format, entry.html_selector, entry.csv_key)
+        if entry.pdf_regions is not None:
+            extraction_options += (sorted(entry.pdf_regions.items()),)
+        extraction = stable_id(*extraction_options)
         publication = entry.publication_date.isoformat()
         identity = (digest, extraction, publication)
         with self.connection() as database:

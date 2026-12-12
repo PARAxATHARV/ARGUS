@@ -2,7 +2,7 @@
 
 ## Phase 0 passed on the fictional fixture suite
 
-The [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) is the current design. The [Deep Agents decision](docs/decisions/001-local-deep-agents.md) records the runtime boundary. The Phase 1 retrieval pilot now works on real public records. The project-specific BMW corpus and frozen evaluation set remain pending.
+The [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) is the current design. The [Deep Agents decision](docs/decisions/001-local-deep-agents.md) records the runtime boundary. Phase 1 has a real-data retrieval pilot and the first connected BMW source family. Corpus expansion and independently reviewed evaluation remain pending.
 
 ### Verified environment
 
@@ -36,4 +36,10 @@ Early runs exposed premature prose responses and repeated missing-key lookups. T
 - All 14 repository tests passed. Phase 1 tests cover three parsers, citation offsets, exact and near duplicate handling, snapshot consistency, interrupted publication, scratch BM25, and the topic baseline on synthetic labeled inputs.
 - These observations establish that the real-data path runs. The pilot has three sources and no BMW supplier evidence. No held-out quality metric or real topic-classification result is reported.
 
-Next, build the connected BMW development corpus and arrange independent source review for evaluation design. Then connect the Deep Agents investigator to these retrieval tools on real questions.
+## First BMW evidence family indexed
+
+- The [BMW lithium development corpus](docs/bmw-development-corpus.md) indexed five real records across PDF, HTML and CSV, with 22 windows in snapshot 5. All five returned `unchanged` on re-ingestion.
+- On the documented supplier lookup, BM25 ranked Livent’s announcement first and exact MiniLM ranked it second. Both ranked IRMA’s mine-location notice first when the follow-up used the supplier name. With an as-of date of 31 December 2021, both excluded the 2022 notice. The two evidence IDs resolved to the original PDF crop and the notice heading.
+- All 15 repository tests passed, including a regression check that indexing a PDF crop retains the previous full-page citation. The development check used two manual queries. Agent-selected follow-ups and automated abstention for unproven shipments remain to be tested.
+
+Next, expand the initial connected corpus toward the playbook’s 30-document target and continue preparing the independently reviewed evaluation. The Phase 2 investigator will use the same local retrieval interfaces.

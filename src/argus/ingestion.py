@@ -12,12 +12,13 @@ from typing import Literal
 
 import pdfplumber
 from bs4 import BeautifulSoup
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, HttpUrl, ValidationError
 
 MAX_BYTES = 32 * 1024 * 1024
 WORD = re.compile(r"[^\W_]+(?:[-.'’][^\W_]+)*", re.UNICODE)
 HEADING = re.compile(r"^h[1-6]$")
 BLOCK_TAGS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "tr", "blockquote", "pre"]
+PdfRegion = tuple[FiniteFloat, FiniteFloat, FiniteFloat, FiniteFloat]
 
 
 class DocumentInput(BaseModel):
@@ -39,6 +40,7 @@ class DocumentInput(BaseModel):
     topic: str | None = Field(default=None, min_length=1)
     limitations: str = ""
     expected_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    pdf_regions: dict[int, PdfRegion] | None = Field(default=None, min_length=1)
     html_selector: str | None = None
     csv_key: str | None = None
 
@@ -76,13 +78,24 @@ def read_document(entry: DocumentInput) -> tuple[bytes, str]:
     return data, digest
 
 
-def pdf_spans(data: bytes) -> list[Span]:
+def pdf_spans(data: bytes, regions: dict[int, PdfRegion] | None = None) -> list[Span]:
     spans = []
     with pdfplumber.open(io.BytesIO(data)) as pdf:
-        for number, page in enumerate(pdf.pages, start=1):
+        pages = range(1, len(pdf.pages) + 1)
+        if regions is not None and not regions.keys() <= set(pages):
+            raise ValueError(f"PDF crop pages must be within 1–{len(pdf.pages)}")
+        for number in pages if regions is None else sorted(regions):
+            page = pdf.pages[number - 1]
+            anchor = f"page:{number}"
+            if regions is not None:
+                box = regions[number]
+                page = page.crop(box)
+                anchor += ":crop:" + ",".join(f"{coordinate:g}" for coordinate in box)
             text = (page.extract_text() or "").strip()
             if text:
-                spans.append(Span(f"page:{number}", text))
+                spans.append(Span(anchor, text))
+            elif regions is not None:
+                raise ValueError(f"PDF selection {anchor} contains no text")
             elif page.images:
                 raise ValueError(f"PDF page {number} is image-only; OCR is not implemented")
     return spans
@@ -149,7 +162,7 @@ def csv_spans(data: bytes, key: str | None) -> list[Span]:
 def parse_document(entry: DocumentInput, data: bytes) -> list[Span]:
     try:
         if entry.format == "pdf":
-            result = pdf_spans(data)
+            result = pdf_spans(data, entry.pdf_regions)
         elif entry.format == "html":
             result = html_spans(data, entry.html_selector)
         else:

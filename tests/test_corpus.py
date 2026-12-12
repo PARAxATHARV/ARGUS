@@ -86,6 +86,26 @@ def test_csv_rejects_mangled_records():
         csv_spans(b"id,material\nx,nickel\nx,graphite\n", "id")
 
 
+def test_pdf_crop_creates_a_new_version_and_preserves_old_citation(tmp_path):
+    path = tmp_path / "policy.pdf"
+    path.write_bytes(text_pdf())
+    corpus = Corpus(tmp_path / "corpus.sqlite3")
+    encoder = FixtureEncoder()
+    corpus.ingest(entry(path), encoder)
+    original = corpus.retrieve("graphite", "bm25")["hits"][0]
+    selected = entry(path, pdf_regions={1: (45, 50, 165, 85)})
+    corpus.ingest(selected, encoder)
+    cropped = corpus.retrieve("graphite", "bm25")["hits"][0]
+    assert cropped["anchor"] == "page:1:crop:45,50,165,85"
+    assert "policy" not in cropped["text"]
+    assert corpus.inspect(original["evidence_id"])["text"] == "Fictional graphite policy"
+    assert corpus.ingest(selected, encoder)["status"] == "unchanged"
+    with pytest.raises(ValueError, match="crop pages"):
+        pdf_spans(text_pdf(), {0: (45, 50, 165, 85)})
+    with pytest.raises(ValueError, match="contains no text"):
+        pdf_spans(text_pdf(), {1: (45, 100, 165, 150)})
+
+
 def test_incremental_retrieval_citations_and_snapshot(tmp_path):
     path = tmp_path / "policy.pdf"
     path.write_bytes(text_pdf())
