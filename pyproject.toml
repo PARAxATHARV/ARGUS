@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bmw-argus"
+version = "0.1.0"
+description = "Local evidence-grounded supply-chain investigation"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "deepagents==0.7.49",
+    "langchain>=1.6,<2",
+    "langchain-core>=1.2,<2",
+    "langchain-ollama==1.2.0",
+    "langsmith>=0.16,<1",
+    "pydantic>=2.11,<3",
+]
+
+[project.scripts]
+argus = "argus.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.4,<10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+argus = ["skills/*/SKILL.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

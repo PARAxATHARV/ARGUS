@@ -8,7 +8,7 @@
 **Status:** Proposed implementation specification, not an implemented or evaluated system.  
 **Revision:** 2 (12 December 2026). Integrates four review changes and a first milestone; see the summary below.
 
-> **Implementation decision:** The [implementation baseline](docs/implementation-baseline.md) records the selected stack and experiment scope. Its decisions take precedence wherever this playbook lists alternatives or describes the earlier Deep Agents comparison. Use this playbook for the examination checklist and detailed acceptance evidence.
+> **Historical revision:** Use the restored [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) and [project status](PROJECT_STATUS.md) for current implementation decisions and progress.
 
 ### Revision 2 history
 

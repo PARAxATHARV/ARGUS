@@ -1,6 +1,8 @@
 # ARGUS implementation baseline
 
-This is the implementation decision record for the first exam release, dated 12 December 2026. It takes precedence over candidate models, optional components, and Phase 0 framework comparisons in the [v2 playbook](../BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK_v2.md). Use the playbook for exam requirements, deliverables, and acceptance evidence. The choices below are build defaults. Record actual performance and lock the tested configuration before evaluating the frozen test set.
+> Historical design record. The [master implementation playbook](../BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) and [Deep Agents decision](decisions/001-local-deep-agents.md) govern the current implementation.
+
+This records the previously proposed bounded Python implementation, dated 12 December 2026.
 
 ## Application and data
 

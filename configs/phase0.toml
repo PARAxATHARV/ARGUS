@@ -1,0 +1,6 @@
+model = "qwen3.5:4b"
+
+[limits]
+model_calls = 8
+tool_calls = 12
+seconds = 90

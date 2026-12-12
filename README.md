@@ -1,11 +1,20 @@
 # BMW ARGUS
 
-ARGUS is a proposed local NLP application for investigating publicly documented supply-chain risks and their potential implications for BMW. It is an academic project and has no affiliation with BMW.
+ARGUS is a local NLP research project for investigating publicly documented supply-chain risks and their potential implications for BMW. It has no affiliation with BMW.
 
-The [implementation baseline](docs/implementation-baseline.md) records the selected stack, runtime, experiment scope, and build order. The [v2 implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK_v2.md) provides the examination requirements and detailed acceptance evidence. The repository currently contains planning documents.
+The [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) governs the design. See [project status](PROJECT_STATUS.md) for completed and pending phase checks.
 
-- [Earlier architecture proposal and fallback controller design](BMW_AGENTIC_ARCHITECTURE.md)
-- [Earlier implementation roadmap](PROJECT_ROADMAP.md)
-- [Hardware notes for the 16 GB MacBook Air](MACBOOK_AIR_16GB_CONFIGURATION.md)
+## Run the Phase 0 fixture
+
+Use Python 3.11, `uv`, and a running local Ollama process with `qwen3.5:4b` available. From the repository root:
+
+```bash
+uv sync --frozen
+uv run --frozen pytest -q
+uv run --frozen argus doctor
+uv run --frozen argus phase0 --probe-format
+```
+
+The fixture uses fictional supply-chain records. The command exercises the actual Deep Agents and ChatOllama stack and writes JSONL traces to `artifacts/phase0/`. Run `uv run --frozen argus phase0 --case dependent` for one dependent lookup. The full ARGUS corpus and UI are later phases.
 
 Use `git pull --ff-only` from the ARGUS checkout to get the latest published changes on `main`.
