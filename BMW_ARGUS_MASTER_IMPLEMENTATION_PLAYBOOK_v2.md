@@ -4,11 +4,13 @@
 **Course:** NLP Examination — Intelligent Multi-Document Investigation System, WS 2026  
 **Official application domain:** Supply chain intelligence  
 **Target hardware:** 2025 MacBook Air, 16 GB unified memory, 256 GB SSD (confirm before installation)  
-**Architecture:** LangChain Deep Agents + local NLP models + evidence-grounded investigation  
+**Selected architecture:** Bounded Python controller, local NLP models, and evidence-grounded investigation\
 **Status:** Proposed implementation specification, not an implemented or evaluated system.  
 **Revision:** 2 (12 December 2026). Integrates four review changes and a first milestone; see the summary below.
 
-### Revision 2 summary
+> **Implementation decision:** The [implementation baseline](docs/implementation-baseline.md) records the selected stack and experiment scope. Its decisions take precedence wherever this playbook lists alternatives or describes the earlier Deep Agents comparison. Use this playbook for the examination checklist and detailed acceptance evidence.
+
+### Revision 2 history
 
 These changes are integrated into the sections listed; nothing else in the playbook was removed. Items that move out of the first release are sequenced later, not cut.
 
@@ -26,7 +28,7 @@ Upload this Markdown and `NLP_Examination_WS2026 1.pdf` to a new ChatGPT or Clau
 
 ### Copy this first message into the assistant
 
-> Read BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md completely and compare it with the attached official NLP examination PDF. Act as my senior agentic AI engineer, NLP research mentor, software architect and critical reviewer. Follow the phases in this document, starting with Phase 0. Inspect any existing repository before changing it. Keep the system genuinely agentic using the Python LangChain Deep Agents SDK. Do not invent business rules, weighted risk scores, fixed retrieval sequences, fake metrics, undocumented APIs or hard-coded answers. Explain what, why and how for every major decision in simple terms. Give me exact macOS commands and complete working files or make actual repository changes when you have access. Run or ask me to run the phase acceptance tests and inspect the real output before progressing. Maintain the project status, decision log, experiment records and AI-use declaration. If a component does not work, investigate the root cause rather than masking it. Start with a concise repository and environment assessment, a requirements checklist, and the first actionable commands. Do not build the entire project in one response.
+> Read docs/implementation-baseline.md and use its selected stack and build order. Read this playbook for the detailed examination requirements and acceptance evidence, and compare them with the official exam PDF. Inspect the repository before editing. Start with the local environment check and the fixture harness, then use measured results to verify the selected controller. Keep a project status record, experiment records, and an AI-use declaration.
 
 ### Working agreement for the development assistant
 
@@ -831,9 +833,9 @@ Research/reference starting points (from the original proposal; read original pa
 
 ## 15. What to do immediately
 
-Start with Phase 0 only. Build the fixture harness and the varied prompt set, run both Qwen3.5 2B and 4B through the actual Deep Agents → ChatOllama → Ollama stack, verify the effective tool list, and run the NLI training smoke test. Then confirm the exam checklist and repository structure.
+Start with the environment check and fixture harness in the [implementation baseline](docs/implementation-baseline.md#build-order). Run the selected local Qwen 4B model through the Python controller. Verify the allowed actions, deadlines, citation checks, and evidence-dependent follow-up before expanding the corpus.
 
-**The first result worth building is M1:** a trace that shows a retrieved fact changing the next tool call, followed by a fresh run where removing that evidence causes the dependent claim to be withheld. If the local stack can do that reliably across several fixtures, the rest of the playbook has a sound foundation. If it cannot within the time box, record the no-go and switch to the bounded controller before Phase 1.
+**The first result worth building is M1:** a trace that shows a retrieved fact changing the next tool call, followed by a fresh run where removing that evidence causes the dependent claim to be withheld. Test the same result across several fixtures and record the timings and failures.
 
 Once the actual output passes the gate, proceed to Phase 1. Do not start with the entire graph, several agents, extensive model training or an elaborate UI, and do not start any Phase 7 extra before the exam build is frozen and rehearsed.
 
