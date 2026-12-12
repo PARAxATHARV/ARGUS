@@ -191,6 +191,32 @@ def run_investigation(args: argparse.Namespace) -> int:
     return int(result["report"] is None)
 
 
+def run_verifier(args: argparse.Namespace) -> int:
+    from argus.corpus import Corpus
+    from argus.verifier import MODEL_ID, MODEL_REVISION, DebertaNLI, check_claims, read_trace
+
+    prepare = args.command == "prepare-verifier"
+    if not prepare:
+        draft = read_trace(args.trace)
+        corpus = Corpus(args.db, read_only=True)
+    try:
+        judge = DebertaNLI(args.model_cache, prepare=prepare)
+    except OSError as exc:
+        if not prepare:
+            raise ValueError("The local NLI model could not load. Run argus prepare-verifier first.") from exc
+        raise
+    checkpoint = {"model": MODEL_ID, "revision": MODEL_REVISION}
+    if prepare:
+        print(json.dumps(checkpoint))
+        return 0
+    results = check_claims(draft, corpus, judge)
+    print(json.dumps({
+        "run_id": draft["run_id"], "snapshot": draft["snapshot"], "status": "unverified_draft",
+        "check": checkpoint, "findings": results,
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="argus")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -213,6 +239,12 @@ def main() -> int:
     query.add_argument("--trace-dir", type=Path, default=Path("artifacts/investigations"))
     query.add_argument("--strategy", choices=("agent", "single-pass", "fixed"), default="agent")
     query.add_argument("--subquestion", action="append", default=[], help="Predefine a fixed retrieval query")
+    prepare_verifier = commands.add_parser("prepare-verifier", help="Download the pinned local NLI checkpoint")
+    check_draft = commands.add_parser("check-draft", help="Run provisional NLI on claims in an existing trace")
+    for command in (prepare_verifier, check_draft):
+        command.add_argument("--model-cache", type=Path, default=Path("artifacts/models"))
+    check_draft.add_argument("--trace", type=Path, required=True)
+    check_draft.add_argument("--db", type=Path, default=Path("artifacts/bmw-development/corpus.sqlite3"))
     args = parser.parse_args()
     if args.command == "doctor":
         return doctor()
@@ -221,6 +253,8 @@ def main() -> int:
             return asyncio.run(phase_zero(args))
         if args.command == "query":
             return run_investigation(args)
+        if args.command in {"prepare-verifier", "check-draft"}:
+            return run_verifier(args)
         return run_corpus(args)
     except (URLError, OSError, ValueError, KeyError, sqlite3.Error) as exc:
         print(f"ARGUS {args.command}: {exc}", file=sys.stderr)

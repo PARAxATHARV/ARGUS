@@ -213,15 +213,18 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
         if run.model_calls >= run.limits.model_calls:
             raise RunStop("model_budget")
         run.model_calls += 1
+        remaining = run.limits.seconds - (monotonic() - run.started)
         final_turn = reserve_submission and (
-            run.model_calls == run.limits.model_calls or run.tool_calls == run.limits.tool_calls - 1
+            run.model_calls >= run.limits.model_calls - 1 or run.tool_calls >= run.limits.tool_calls - 2
+            or remaining <= min(15, run.limits.seconds / 4)
         )
         exposed_tools = {"submit_report"} if final_turn else allowed_tools
         allowed = [
             item for item in request.tools
             if not isinstance(item, dict) and item.name in exposed_tools
         ]
-        run.record("model_call", number=run.model_calls, tools=sorted(item.name for item in allowed))
+        run.record("model_call", number=run.model_calls, tools=sorted(item.name for item in allowed),
+                   submission_only=final_turn)
         if final_turn:
             return await handler(request.override(
                 tools=allowed,

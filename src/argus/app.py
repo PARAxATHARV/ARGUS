@@ -5,7 +5,8 @@ import sqlite3
 
 import streamlit as st
 
-from argus.investigator import TRACE_DIR, investigate, write_trace
+from argus.corpus import Corpus
+from argus.investigator import DATABASE, MODEL_CACHE, TRACE_DIR, investigate, write_trace
 
 st.set_page_config(page_title="BMW ARGUS", layout="centered")
 st.title("BMW ARGUS")
@@ -17,6 +18,7 @@ with st.form("investigation"):
 
 if submitted:
     st.session_state.pop("investigation", None)
+    st.session_state.pop("claim_checks", None)
     try:
         with st.spinner("Searching the local corpus…"):
             result = asyncio.run(investigate(question, as_of=as_of))
@@ -30,10 +32,24 @@ if result := st.session_state.get("investigation"):
     st.text(result["question"])
     st.caption(f"Corpus snapshot {result['snapshot']} · {result['model']}")
     if report := result["report"]:
-        st.warning("Unverified draft. Check each claim against its source passage.")
-        for finding in report["findings"]:
+        st.warning("Unverified draft. Review each claim against its source passage.")
+        if report["findings"] and st.button("Check claims locally"):
+            from argus.verifier import DebertaNLI, check_claims
+
+            try:
+                with st.spinner("Comparing claims with their cited passages…"):
+                    judge = DebertaNLI(MODEL_CACHE)
+                    st.session_state["claim_checks"] = check_claims(result, Corpus(DATABASE, read_only=True), judge)
+            except OSError:
+                st.error("The local NLI model could not load. Run `argus prepare-verifier` first.")
+            except (ValueError, sqlite3.Error) as exc:
+                st.error(str(exc))
+        checks = st.session_state.get("claim_checks")
+        for index, finding in enumerate(report["findings"]):
             st.text(finding["claim"])
             st.caption("Evidence " + ", ".join(finding["references"]))
+            if checks is not None:
+                st.caption("Provisional NLI · " + checks[index]["status"].replace("_", " "))
         if report["gaps"]:
             st.subheader("Unresolved questions")
             for gap in report["gaps"]:

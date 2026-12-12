@@ -24,7 +24,19 @@ uv run --offline --frozen argus query \
 
 The recorded run searched for the agreement, then used Ganfeng in a follow-up that retrieved the operator update. The draft cited both separately. The [status report](../PROJECT_STATUS.md) records the model’s errors on other phrasings and the Fenix comparison.
 
-The [configuration](../configs/phase2.toml) sets a 6,144-token context and limits of eight model calls, twelve tool calls and 90 seconds. Each model search returns up to two passages. The harness blocks duplicate searches within a run and limits the final turn to draft submission if the model reaches its call budget. Traces in `artifacts/investigations/` record tool calls, retrieved IDs, rejections and the final outcome. A client timeout stops the run. Server-side cancellation has not been measured.
+The [configuration](../configs/phase2.toml) sets a 6,144-token context and limits of eight model calls, twelve tool calls and 90 seconds. Each model search returns up to two passages. The harness blocks duplicate searches and reserves up to two submission-only turns when the call budget is ending. It also prioritizes submission when a new turn starts within 15 seconds of the deadline. The report lists gaps for unanswered parts of the question. Traces in `artifacts/investigations/` record tool calls, retrieved IDs, rejections and the final outcome. A client timeout stops the run. Server-side cancellation has not been measured.
+
+## Check a saved draft locally
+
+Download the pinned verifier once, then select the trace printed by `argus query`. The checkpoint adds about 568 MB of weights. The check runs on CPU and requires no new Ollama response. [Checkpoint files](https://huggingface.co/cross-encoder/nli-deberta-v3-small/tree/fa2804872c3b4bd748f38c0185cc85775361e735).
+
+```bash
+uv run --frozen argus prepare-verifier
+uv run --offline --frozen argus check-draft \
+  --trace artifacts/investigations/investigation-RUN_ID.jsonl
+```
+
+ARGUS reopens the pinned snapshot, verifies the passage hash and exact character offsets, and compares each atomic claim with each of its cited excerpts. It records textual support, contradiction, insufficient evidence, mixed evidence or an unassessed result. Oversize pairs receive the unassessed status with no truncation. Source publication dates and aliases may require separate checks. Multiple neutral excerpts can jointly support a claim and therefore still require review. The draft stays unverified and the saved trace stays available for an independent assessment.
 
 ## Inspect sources in Streamlit
 
@@ -34,7 +46,7 @@ uv run --offline --frozen --group ui streamlit run src/argus/app.py \
   --server.address 127.0.0.1 --browser.gatherUsageStats false
 ```
 
-Use the local address printed by Streamlit. Submit a question, then expand its evidence references to see the excerpt, source date, location in the document and original source link.
+Use the local address printed by Streamlit. Submit a question, then expand its evidence references to see the excerpt, source date, location in the document and original source link. Select **Check claims locally** to add the provisional NLI results after downloading the checkpoint.
 
 ## Compare the retrieval paths
 

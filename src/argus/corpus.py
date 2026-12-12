@@ -271,13 +271,16 @@ class Corpus:
                     ((term, chunk_id, frequency) for term, frequency in terms.items()),
                 )
 
-    def inspect(self, evidence_id: str) -> dict:
+    def inspect(self, evidence_id: str, *, snapshot: int | None = None, as_of: date | None = None) -> dict:
+        select = ("SELECT evidence_id, anchor, text, document_id, sha256, metadata "
+                  "FROM spans JOIN versions ON snapshot = version ")
+        params = ()
+        if snapshot is not None:
+            day = as_of.isoformat() if as_of else None
+            select = ACTIVE + select + "JOIN canonical USING (snapshot) "
+            params = (snapshot, day, day)
         with self.connection() as database:
-            row = database.execute(
-                "SELECT evidence_id, anchor, text, document_id, sha256, metadata "
-                "FROM spans JOIN versions ON snapshot = version WHERE evidence_id = ?",
-                (evidence_id,),
-            ).fetchone()
+            row = database.execute(select + "WHERE evidence_id = ?", (*params, evidence_id)).fetchone()
             if row is None:
                 raise ValueError(f"Unknown evidence ID: {evidence_id}")
             result = dict(row)

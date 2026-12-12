@@ -12,6 +12,7 @@ from argus.embeddings import Window
 from argus.ingestion import DocumentInput, csv_spans, html_spans, manifest_entries, pdf_spans
 from argus.investigator import DraftInput, InvestigationRun, investigation_tools
 from argus.topics import topic_baseline
+from argus.verifier import check_claims
 
 
 class FixtureEncoder:
@@ -226,6 +227,8 @@ def test_investigator_pins_read_only_evidence_and_attaches_only_seen_excerpts(tm
         assert (await read.ainvoke({"reference": "E1"}))["status"] == "unseen_reference"
         draft = DraftInput(findings=[{"claim": "The first release names graphite.", "references": ["E1"]}], gaps=[])
         assert (await submit.ainvoke(draft.model_dump()))["status"] == "rejected"
+        invalid = await submit.ainvoke({"findings": [{"claim": "Missing fact", "references": []}], "gaps": []})
+        assert "findings.0.references" in invalid
         hits = await search.ainvoke({"query": "graphite"})
         assert hits["snapshot"] == 1
         assert hits["hits"][0]["text"] == "Graphite for the first run."
@@ -237,6 +240,23 @@ def test_investigator_pins_read_only_evidence_and_attaches_only_seen_excerpts(tm
         assert run.report["citations"]["E1"]["text"] == excerpt["text"]
 
     asyncio.run(verify_gate())
+
+    class Judge:
+        def predict(self, premise, hypothesis):
+            assert premise == "Graphite for the first run."
+            assert hypothesis == "The first release names graphite."
+            return "entailment"
+
+    result = {"snapshot": 1, "report": run.report}
+    assert check_claims(result, reader, Judge())[0]["status"] == "textual_support"
+    assert run.report["status"] == "unverified_draft"
+    with pytest.raises(ValueError, match="Unknown evidence ID"):
+        check_claims({**result, "snapshot": 2}, reader, Judge())
+    with pytest.raises(ValueError, match="Unknown evidence ID"):
+        check_claims({**result, "as_of": "2025-12-31"}, reader, Judge())
+    run.report["citations"]["E1"]["text"] = "Altered citation."
+    with pytest.raises(ValueError, match="differs from its stored source passage"):
+        check_claims(result, reader, Judge())
 
 
 def test_hand_calculated_bm25():
