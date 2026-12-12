@@ -17,4 +17,8 @@ uv run --frozen argus phase0 --probe-format
 
 The fixture uses fictional supply-chain records. The command exercises the actual Deep Agents and ChatOllama stack and writes JSONL traces to `artifacts/phase0/`. Run `uv run --frozen argus phase0 --case dependent` for one dependent lookup. The full ARGUS corpus and UI are later phases.
 
+## Run the Phase 1 retrieval pilot
+
+Follow the [public-source pilot instructions](docs/phase1-corpus.md) to prepare the pinned MiniLM model and the PDF, HTML and CSV inputs. The CLI indexes local manifests, compares BM25 with dense retrieval, and resolves a result back to its cited source. The raw inputs and SQLite database stay local.
+
 Use `git pull --ff-only` from the ARGUS checkout to get the latest published changes on `main`.

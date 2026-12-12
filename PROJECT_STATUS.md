@@ -2,7 +2,7 @@
 
 ## Phase 0 passed on the fictional fixture suite
 
-The [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) is the current design. The [Deep Agents decision](docs/decisions/001-local-deep-agents.md) records the runtime boundary. Phase 1 and the real BMW corpus remain pending. The frozen evaluation set has yet to be constructed.
+The [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) is the current design. The [Deep Agents decision](docs/decisions/001-local-deep-agents.md) records the runtime boundary. The Phase 1 retrieval pilot now works on real public records. The project-specific BMW corpus and frozen evaluation set remain pending.
 
 ### Verified environment
 
@@ -25,8 +25,15 @@ The [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md
 
 The verified JSONL trace is local at `artifacts/phase0/phase0-bd24e6ef1cb2437bb48bdac11b1e9a51.jsonl`. A pull provides the fixture and command to reproduce the experiment.
 
+The student independently reran the supplied Phase 0 command on the Mac and reported six passes. We matched that output to the local trace `phase0-7c5ba6d2f2664bf89393d2d50bc0dd4f.jsonl`. The two dependent cases took 10.30 s and 5.01 s. The removed-bridge case took 8.78 s. The JSON Schema probe reproduced the earlier result.
+
 Early runs exposed premature prose responses and repeated missing-key lookups. The verified run uses a narrower report schema and one bounded nudge to submit if the agent tries to end without a report. The missing-bridge case still issued several unsuccessful lookups. In the native JSON Schema probe, this installed model/adapter did not return a tool call. The working agent uses native tool calls with typed arguments and a Python publication gate. These are fixture observations from one passing run. Production reliability, server-side cancellation and domain verification remain to be tested.
 
-### Next phase
+## Phase 1 retrieval pilot verified
 
-Phase 1 starts with lawful, connected documents and a manifest. Build the three parsers, stable source anchors, incremental storage, and scratch BM25 and exact dense retrieval against that corpus. No real data, training results, or evaluation metrics are included in the Phase 0 commit.
+- The [public-source pilot](docs/phase1-corpus.md) indexed one USGS PDF, one USGS CSV and the EUR-Lex HTML. Snapshot 3 contained 324 indexed windows. Re-ingesting the same manifest returned `unchanged` for all three records.
+- On the 2024 US natural graphite imports question, BM25 and the pinned MiniLM exact search each ranked the USGS report's downloadable PDF page 1 first. The CSV lookup returned row 6 keyed by `Year=2024`. The HTML lookup returned a passage in the EU legal text.
+- All 14 repository tests passed. Phase 1 tests cover three parsers, citation offsets, exact and near duplicate handling, snapshot consistency, interrupted publication, scratch BM25, and the topic baseline on synthetic labeled inputs.
+- These observations establish that the real-data path runs. The pilot has three sources and no BMW supplier evidence. No held-out quality metric or real topic-classification result is reported.
+
+Next, build the connected BMW development corpus and arrange independent source review for evaluation design. Then connect the Deep Agents investigator to these retrieval tools on real questions.

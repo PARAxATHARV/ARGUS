@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from datetime import date
 from importlib.metadata import version
 from pathlib import Path
 from urllib.error import URLError
@@ -100,6 +101,74 @@ async def phase_zero(args: argparse.Namespace) -> int:
     return int(not passed)
 
 
+def run_corpus(args: argparse.Namespace) -> int:
+    from argus.corpus import Corpus
+    from argus.embeddings import MiniLM
+    from argus.ingestion import manifest_entries
+
+    if args.command == "prepare-embeddings":
+        print(MiniLM(args.model_cache, prepare=True).key)
+        return 0
+    if args.command == "topic-baseline":
+        from argus.topics import topic_baseline
+
+        print(json.dumps(topic_baseline(manifest_entries(args.train), manifest_entries(args.dev)), indent=2))
+        return 0
+    if args.command != "ingest" and not args.db.is_file():
+        raise ValueError(f"Corpus database is missing: {args.db}. Run argus ingest first.")
+    corpus = Corpus(args.db)
+    if args.command == "ingest":
+        entries = manifest_entries(args.manifest)
+        encoder = MiniLM(args.model_cache)
+        for entry in entries:
+            print(json.dumps(corpus.ingest(entry, encoder)), flush=True)
+        return 0
+    if args.command == "evidence":
+        print(json.dumps(corpus.inspect(args.id), indent=2))
+        return 0
+    strategies = [args.strategy] if args.command == "retrieve" else ["bm25", "dense"]
+    snapshot = args.snapshot
+    for strategy in strategies:
+        encoder = MiniLM(args.model_cache) if strategy == "dense" else None
+        result = corpus.retrieve(
+            args.question, strategy, encoder=encoder, snapshot=snapshot, as_of=args.as_of, top_k=args.top_k
+        )
+        snapshot = result["snapshot"]
+        print(json.dumps(result, ensure_ascii=False))
+    return 0
+
+
+def corpus_commands(commands):
+    database = Path("artifacts/phase1/corpus.sqlite3")
+    cache = Path("artifacts/models")
+    prepare = commands.add_parser("prepare-embeddings", help="Download the pinned MiniLM model once")
+    prepare.add_argument("--model-cache", type=Path, default=cache)
+
+    ingest = commands.add_parser("ingest", help="Index a local JSONL document manifest")
+    ingest.add_argument("--manifest", type=Path, required=True)
+    ingest.add_argument("--db", type=Path, default=database)
+    ingest.add_argument("--model-cache", type=Path, default=cache)
+
+    evidence = commands.add_parser("evidence", help="Resolve a stable source evidence ID")
+    evidence.add_argument("--id", required=True)
+    evidence.add_argument("--db", type=Path, default=database)
+
+    retrieve = commands.add_parser("retrieve", help="Return cited passages from one retrieval strategy")
+    retrieve.add_argument("--strategy", choices=("bm25", "dense"), required=True)
+    compare = commands.add_parser("compare", help="Run BM25 and exact dense search on the same snapshot")
+    for command in (retrieve, compare):
+        command.add_argument("--question", required=True)
+        command.add_argument("--snapshot", type=int)
+        command.add_argument("--as-of", type=date.fromisoformat)
+        command.add_argument("--top-k", type=int, default=5)
+        command.add_argument("--db", type=Path, default=database)
+        command.add_argument("--model-cache", type=Path, default=cache)
+
+    classify = commands.add_parser("topic-baseline", help="Evaluate a TF-IDF/logistic-regression topic model")
+    classify.add_argument("--train", type=Path, required=True)
+    classify.add_argument("--dev", type=Path, required=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="argus")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -110,11 +179,14 @@ def main() -> int:
     phase.add_argument("--case", default="all", choices=("all", *CASES, "skills", "tool-budget"))
     phase.add_argument("--trace-dir", type=Path, default=Path("artifacts/phase0"))
     phase.add_argument("--probe-format", action="store_true")
+    corpus_commands(commands)
     args = parser.parse_args()
     if args.command == "doctor":
         return doctor()
     try:
-        return asyncio.run(phase_zero(args))
+        if args.command == "phase0":
+            return asyncio.run(phase_zero(args))
+        return run_corpus(args)
     except (URLError, OSError, ValueError, KeyError) as exc:
-        print(f"Phase 0 could not start: {exc}", file=sys.stderr)
+        print(f"ARGUS {args.command}: {exc}", file=sys.stderr)
         return 2

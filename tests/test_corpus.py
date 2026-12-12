@@ -1,0 +1,189 @@
+import math
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from argus.corpus import Corpus, bm25
+from argus.embeddings import Window
+from argus.ingestion import DocumentInput, csv_spans, html_spans, manifest_entries, pdf_spans
+from argus.topics import topic_baseline
+
+
+class FixtureEncoder:
+    key = "test-only"
+
+    def __init__(self):
+        self.calls = []
+
+    def windows(self, text):
+        return [Window(0, len(text), len(text.split()))]
+
+    def encode(self, texts):
+        self.calls.append(texts)
+        return np.asarray(
+            [[1, 0] if "graphite" in text.casefold() else [0, 1] for text in texts], dtype="<f4"
+        )
+
+
+def entry(path, document_id=None, **changes):
+    return DocumentInput(
+        **{
+            "document_id": document_id or path.stem,
+            "path": path,
+            "format": path.suffix[1:],
+            "title": path.stem,
+            "issuer": "Fictional publisher",
+            "source_url": f"https://fixtures.invalid/{path.name}",
+            "publication_date": date(2026, 1, 1),
+            "retrieved_date": date(2026, 12, 12),
+            "license": "Synthetic test data",
+            "access": "local_only",
+            "split": "fixture",
+            "source_family": path.stem,
+            **changes,
+        }
+    )
+
+
+def text_pdf() -> bytes:
+    content = b"BT /F1 14 Tf 50 130 Td (Fictional graphite policy) Tj ET"
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(content), content),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    document = b"%PDF-1.4\n"
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(document))
+        document += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    start = len(document)
+    document += b"xref\n0 6\n0000000000 65535 f \n"
+    document += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    return document + b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % start
+
+
+def test_three_parsers_keep_anchors_and_csv_headers():
+    assert pdf_spans(text_pdf())[0].anchor == "page:1"
+    assert "Fictional graphite policy" == pdf_spans(text_pdf())[0].text
+    html = html_spans(b"<main><nav>Menu</nav><h2>Scope</h2><p>Graphite.</p></main>", None)
+    assert html[0].anchor == "section:1:Scope"
+    assert html[0].text == "Scope\nGraphite."
+    csv = csv_spans(b'id,material\nx,"graphite\nfeed"\ny,nickel\n', "id")
+    assert [row.anchor for row in csv] == ["row:2:id=x", "row:4:id=y"]
+    assert csv[1].text == "id: y\nmaterial: nickel"
+
+
+def test_csv_rejects_mangled_records():
+    with pytest.raises(ValueError, match="columns"):
+        csv_spans(b"year,name\n2026,graphite,extra\n", None)
+    with pytest.raises(ValueError, match="unique"):
+        csv_spans(b"id,material\nx,nickel\nx,graphite\n", "id")
+
+
+def test_incremental_retrieval_citations_and_snapshot(tmp_path):
+    path = tmp_path / "policy.pdf"
+    path.write_bytes(text_pdf())
+    csv = tmp_path / "shipments.csv"
+    csv.write_text("material,country\nnickel,Finland\n", encoding="utf-8")
+    html = tmp_path / "report.html"
+    html.write_text("<h1>Graphite</h1><p>Fictional supply note.</p>", encoding="utf-8")
+    encoder = FixtureEncoder()
+    corpus = Corpus(tmp_path / "corpus.sqlite3")
+    original = corpus.ingest(entry(path), encoder)
+    assert corpus.ingest(entry(path), encoder)["status"] == "unchanged"
+    assert len(encoder.calls) == 1
+    corpus.ingest(entry(html), encoder)
+    corpus.ingest(entry(csv), encoder)
+    initial = corpus.retrieve("graphite", "bm25", snapshot=original["snapshot"])
+    hit = initial["hits"][0]
+    assert hit["anchor"] == "page:1"
+    assert corpus.inspect(hit["evidence_id"])["text"][hit["span_start"] : hit["span_end"]] == hit["text"]
+    assert corpus.retrieve("nickel", "dense", encoder=encoder, top_k=1)["hits"][0]["anchor"] == "row:2"
+    html.write_text("<h1>New version</h1><p>Fictional copper supply note.</p>", encoding="utf-8")
+    corpus.ingest(entry(html), encoder)
+    assert {hit["document_id"] for hit in corpus.retrieve("graphite", "bm25")["hits"]} == {"policy"}
+    assert {hit["document_id"] for hit in corpus.retrieve("graphite", "bm25", snapshot=3)["hits"]} == {"policy", "report"}
+    assert corpus.retrieve("nickel", "bm25", as_of=date(2025, 12, 31))["hits"] == []
+
+
+def test_alias_provenance_near_duplicates_and_scope(tmp_path):
+    source = tmp_path / "base.html"
+    copy = tmp_path / "copy.html"
+    text = "<p>" + " ".join(f"term{index}" for index in range(100)) + "</p>"
+    source.write_text(text, encoding="utf-8")
+    copy.write_text(text, encoding="utf-8")
+    encoder = FixtureEncoder()
+    corpus = Corpus(tmp_path / "corpus.sqlite3")
+    corpus.ingest(entry(source), encoder)
+    assert corpus.ingest(entry(copy), encoder)["canonical_document_id"] == "base"
+    assert len(encoder.calls) == 1
+    assert len(corpus.retrieve("term1", "bm25")["hits"]) == 1
+    copy.write_text(text.replace("term35", "revised"), encoding="utf-8")
+    result = corpus.ingest(entry(copy), encoder)
+    assert result["status"] == "indexed"
+    assert result["near_duplicates"][0]["document_id"] == "base"
+    with pytest.raises(ValueError, match="separate databases"):
+        corpus.ingest(entry(copy, split="development"), encoder)
+
+
+def test_interrupted_publication_rolls_back(tmp_path, monkeypatch):
+    source = tmp_path / "policy.html"
+    source.write_text("<p>Graphite supply.</p>", encoding="utf-8")
+    corpus = Corpus(tmp_path / "corpus.sqlite3")
+    encoder = FixtureEncoder()
+    original_publish = Corpus.publish_spans
+
+    def interrupt(*args):
+        original_publish(*args)
+        raise RuntimeError("interrupted")
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(Corpus, "publish_spans", staticmethod(interrupt))
+        with pytest.raises(RuntimeError, match="interrupted"):
+            corpus.ingest(entry(source), encoder)
+    assert corpus.retrieve("graphite", "bm25") == {"strategy": "bm25", "snapshot": 0, "hits": []}
+    assert corpus.ingest(entry(source), encoder)["snapshot"] == 1
+
+
+def test_parser_selection_change_gets_new_evidence_without_breaking_old_citation(tmp_path):
+    source = tmp_path / "policy.html"
+    source.write_text('<div id="a"><p>Graphite.</p></div><div id="b"><p>Nickel.</p></div>', encoding="utf-8")
+    corpus = Corpus(tmp_path / "corpus.sqlite3")
+    encoder = FixtureEncoder()
+    corpus.ingest(entry(source, html_selector="#a"), encoder)
+    old = corpus.retrieve("graphite", "bm25")["hits"][0]["evidence_id"]
+    corpus.ingest(entry(source, html_selector="#b"), encoder)
+    assert corpus.retrieve("graphite", "bm25")["hits"] == []
+    assert corpus.inspect(old)["text"] == "Graphite."
+    assert corpus.retrieve("nickel", "bm25")["hits"][0]["evidence_id"] != old
+
+
+def test_hand_calculated_bm25():
+    assert bm25(1, 1, 2, 4, 4) == pytest.approx(math.log(2))
+    assert bm25(0, 0, 0, 0, 0) == 0
+
+
+def test_manifest_paths_and_topic_baseline(tmp_path):
+    records = []
+    for number, (split, topic, text) in enumerate((
+        ("training", "policy", "Tariff policy levies"),
+        ("training", "sourcing", "Supplier graphite injection"),
+        ("development", "policy", "Trade tariff customs policy"),
+        ("development", "sourcing", "Graphite supplier commitment"),
+    )):
+        file = tmp_path / f"topic-{number}.html"
+        file.write_text(f"<p>{text}</p>", encoding="utf-8")
+        records.append(entry(file, split=split, topic=topic))
+    manifest = tmp_path / "manifest.jsonl"
+    manifest.write_text(records[0].model_copy(update={"path": Path("topic-0.html")}).model_dump_json(), encoding="utf-8")
+    assert manifest_entries(manifest)[0].path == records[0].path
+    result = topic_baseline(records[:2], records[2:])
+    assert result["metrics"]["accuracy"] == 1.0
+    with pytest.raises(ValueError, match="families"):
+        topic_baseline(records[:2], [records[2].model_copy(update={"source_family": records[0].source_family})])
