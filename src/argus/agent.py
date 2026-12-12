@@ -1,6 +1,7 @@
 """Bounded local Deep Agents runtime and the Phase 0 fictional corpus."""
 
 import asyncio
+import json
 import re
 from dataclasses import asdict, dataclass, field
 from importlib.resources import files
@@ -86,6 +87,7 @@ class BoundedRun:
     model_calls: int = 0
     tool_calls: int = 0
     requested_submission: bool = False
+    submission_only: bool = field(init=False, default=False)
 
     def record(self, event: str, **fields):
         self.events.append(
@@ -195,7 +197,7 @@ def local_model(model_name: str, seconds: float, **kwargs) -> ChatOllama:
 
 
 def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_path=None,
-                        reserve_submission=False):
+                        reserve_submission=False, recover_submission=None):
     allowed_tools = {item.name for item in tools} | {"write_todos"}
     if skill_path is not None:
         allowed_tools.add("read_file")
@@ -214,18 +216,18 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
             raise RunStop("model_budget")
         run.model_calls += 1
         remaining = run.limits.seconds - (monotonic() - run.started)
-        final_turn = reserve_submission and (
+        run.submission_only = reserve_submission and (
             run.model_calls >= run.limits.model_calls - 1 or run.tool_calls >= run.limits.tool_calls - 2
             or remaining <= min(15, run.limits.seconds / 4)
         )
-        exposed_tools = {"submit_report"} if final_turn else allowed_tools
+        exposed_tools = {"submit_report"} if run.submission_only else allowed_tools
         allowed = [
             item for item in request.tools
             if not isinstance(item, dict) and item.name in exposed_tools
         ]
         run.record("model_call", number=run.model_calls, tools=sorted(item.name for item in allowed),
-                   submission_only=final_turn)
-        if final_turn:
+                   submission_only=run.submission_only)
+        if run.submission_only:
             return await handler(request.override(
                 tools=allowed,
                 messages=[*request.messages, HumanMessage(content="The search budget is ending. " + submission_message)],
@@ -241,7 +243,7 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
         call = request.tool_call
         name = call["name"]
         run.record("tool_call", tool=name, number=run.tool_calls)
-        if name not in allowed_tools or (
+        if name not in allowed_tools or (run.submission_only and name != "submit_report") or (
             name == "read_file" and call["args"].get("file_path") != skill_path
         ):
             run.record("tool_denied", tool=name)
@@ -250,6 +252,10 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
                 tool_call_id=call["id"],
                 status="error",
             )
+        if run.submission_only and recover_submission is not None:
+            recovered = recover_submission(call["args"])
+            if recovered is not None:
+                return ToolMessage(content=json.dumps(recovered), tool_call_id=call["id"], name=name)
         result = await handler(request)
         if isinstance(result, ToolMessage) and result.status == "error":
             run.record("tool_error", tool=name, detail=str(result.content)[:240],

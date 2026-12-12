@@ -67,3 +67,9 @@ The student reproduced the expanded ingestion and reached snapshot 32. The [sour
 - After tightening the gap instructions, the Livent question returned the same cited finding and no gaps in 13.20 s. The Mt Marion removal control entered both reserved submission turns. Both draft submissions failed validation and the run ended at the model-call limit in 71.71 s. Record this as a runtime failure, separate from a submitted gap. All 17 tests passed, including rejection of altered excerpts, later snapshots and publication cutoffs that exclude the citation.
 
 This pretrained check has development observations only. Calibrated decision rules, entity and date checks, independent annotations and frozen evaluation remain pending.
+
+## Partial draft recovery
+
+- The student reproduced the pinned offline NLI check for the Livent finding. The cited excerpt returned entailment on snapshot 32.
+- In the Mt Marion removal control, the investigator retained the cited Ganfeng finding, discarded one malformed finding and recorded an unresolved detail in 53.49 s. The NLI check of the retained finding returned neutral. On the full corpus, the Livent question returned its cited finding with no gaps and no recovery in 13.09 s.
+- All 19 tests passed. The submission regression tests cover ordinary rejection of malformed entries, denial of new searches during submission-only turns, removal of unseen and missing citations, and preservation of submitted gaps or addition of an explicit unresolved note.

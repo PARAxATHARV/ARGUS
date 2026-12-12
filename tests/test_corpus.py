@@ -259,6 +259,55 @@ def test_investigator_pins_read_only_evidence_and_attaches_only_seen_excerpts(tm
         check_claims(result, reader, Judge())
 
 
+@pytest.mark.parametrize("gaps", [[], ["The identity of the partner remains unresolved."]])
+def test_submission_turn_retains_only_valid_cited_findings(tmp_path, gaps):
+    from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
+    from langchain_core.messages import AIMessage
+
+    from argus.agent import Limits, build_bounded_agent, run_bounded_agent
+    from argus.investigator import RECOVERY_GAP
+
+    class ScriptedModel(FakeMessagesListChatModel):
+        model: str = "test-only"
+
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+    source = tmp_path / "release.html"
+    source.write_text("<main><p>Graphite.</p></main>", encoding="utf-8")
+    path = tmp_path / "corpus.sqlite3"
+    Corpus(path).ingest(entry(source, split="development"), FixtureEncoder())
+    run = InvestigationRun(Corpus(path, read_only=True), 1, limits=Limits(model_calls=4))
+    draft = {
+        "findings": [
+            {"claim": "The release names graphite.", "references": ["E1"]},
+            {"claim": "Invented partner.", "references": []},
+            {"claim": "Unseen supplier.", "references": ["E99"]},
+        ],
+        "gaps": gaps,
+    }
+    calls = [("search_lexical", {"query": "graphite"}), ("submit_report", draft),
+             ("search_lexical", {"query": "late search"}), ("submit_report", draft)]
+    model = ScriptedModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": f"tool-{i}"}])
+        for i, (name, args) in enumerate(calls)
+    ])
+    agent = build_bounded_agent(
+        model, run, investigation_tools(run), policy="Find cited evidence.",
+        submission_message="Submit cited findings or gaps.", reserve_submission=True,
+        recover_submission=run.recover_submission,
+    )
+    reason = asyncio.run(run_bounded_agent(agent, run, {"messages": [("user", "Find the material and partner.")]}))
+    assert reason == "draft_accepted"
+    assert [item["event"] for item in run.events if item["event"] in {"tool_error", "tool_denied", "draft_recovered"}] == [
+        "tool_error", "tool_denied", "draft_recovered",
+    ]
+    assert run.report["findings"] == draft["findings"][:1]
+    assert run.report["gaps"] == (gaps or [RECOVERY_GAP])
+    assert run.report["status"] == "unverified_draft"
+    assert set(run.report["citations"]) == {"E1"}
+
+
 def test_hand_calculated_bm25():
     assert bm25(1, 1, 2, 4, 4) == pytest.approx(math.log(2))
     assert bm25(0, 0, 0, 0, 0) == 0

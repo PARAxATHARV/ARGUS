@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 from langchain_core.tools import tool
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError
 
 from argus.agent import DEFAULT_MODEL, BoundedRun, Limits, RunStop, build_bounded_agent, local_model, run_bounded_agent
 from argus.corpus import Corpus
@@ -41,6 +41,10 @@ Finish by calling submit_report. A chat message does not submit a draft."""
 Reference = Annotated[str, StringConstraints(pattern=r"^E[1-9][0-9]{0,2}$")]
 SearchText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
 Gap = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=450)]
+GAP_TEXT = TypeAdapter(Gap)
+MAX_FINDINGS = 6
+MAX_GAPS = 4
+RECOVERY_GAP = "Some requested details could not be resolved in this draft."
 
 
 class Finding(BaseModel):
@@ -53,8 +57,8 @@ class Finding(BaseModel):
 class DraftInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    findings: list[Finding] = Field(max_length=6)
-    gaps: list[Gap] = Field(max_length=4, description=GAP_RULE)
+    findings: list[Finding] = Field(max_length=MAX_FINDINGS)
+    gaps: list[Gap] = Field(max_length=MAX_GAPS, description=GAP_RULE)
 
 
 @dataclass
@@ -130,6 +134,42 @@ class InvestigationRun(BoundedRun):
         self.report = {"status": "unverified_draft", **draft.model_dump(), "citations": citations}
         self.record("draft_accepted", references=list(citations), gaps=len(draft.gaps))
         return {"status": "accepted_as_unverified_draft"}
+
+    def recover_submission(self, payload: dict) -> dict | None:
+        """Keep independently valid entries from a malformed submission at the end of a run."""
+        self.check_open()
+        if payload.keys() - {"findings", "gaps"}:
+            return None
+        raw_findings = payload.get("findings", [])
+        raw_gaps = payload.get("gaps", [])
+        if (not isinstance(raw_findings, list) or len(raw_findings) > MAX_FINDINGS
+                or not isinstance(raw_gaps, list) or len(raw_gaps) > MAX_GAPS):
+            return None
+
+        findings = []
+        for candidate in raw_findings:
+            try:
+                finding = Finding.model_validate(candidate)
+            except ValidationError:
+                continue
+            if self.evidence.keys() >= set(finding.references):
+                findings.append(finding)
+
+        gaps = []
+        for candidate in raw_gaps:
+            try:
+                gaps.append(GAP_TEXT.validate_python(candidate, strict=True))
+            except ValidationError:
+                continue
+
+        dropped_findings = len(raw_findings) - len(findings)
+        dropped_gaps = len(raw_gaps) - len(gaps)
+        if not (findings or gaps) or (not dropped_findings and not dropped_gaps and len(payload) == 2):
+            return None
+        if not gaps:
+            gaps.append(RECOVERY_GAP)
+        self.record("draft_recovered", dropped_findings=dropped_findings, dropped_gaps=dropped_gaps)
+        return self.submit(DraftInput(findings=findings, gaps=gaps))
 
 
 def investigation_tools(run: InvestigationRun):
@@ -218,6 +258,7 @@ async def investigate(
             submission_message=("Call submit_report. Every finding needs at least one reference returned in this "
                                 f"run. Put missing facts only in gaps. {GAP_RULE}"),
             reserve_submission=True,
+            recover_submission=run.recover_submission,
         )
         reason = await run_bounded_agent(agent, run, {"messages": messages})
     else:
