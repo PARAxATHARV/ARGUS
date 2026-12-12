@@ -147,6 +147,8 @@ class Corpus:
         extraction_options = ("phase1-v1", entry.format, entry.html_selector, entry.csv_key)
         if entry.pdf_regions is not None:
             extraction_options += (sorted(entry.pdf_regions.items()),)
+        if entry.html_exclude_selector:
+            extraction_options += (entry.html_exclude_selector,)
         extraction = stable_id(*extraction_options)
         publication = entry.publication_date.isoformat()
         identity = (digest, extraction, publication)

@@ -42,6 +42,7 @@ class DocumentInput(BaseModel):
     expected_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     pdf_regions: dict[int, PdfRegion] | None = Field(default=None, min_length=1)
     html_selector: str | None = None
+    html_exclude_selector: str | None = None
     csv_key: str | None = None
 
 
@@ -101,11 +102,14 @@ def pdf_spans(data: bytes, regions: dict[int, PdfRegion] | None = None) -> list[
     return spans
 
 
-def html_spans(data: bytes, selector: str | None) -> list[Span]:
+def html_spans(data: bytes, selector: str | None, exclude_selector: str | None = None) -> list[Span]:
     soup = BeautifulSoup(data, "html.parser")
     root = soup.select_one(selector) if selector else soup.find("main") or soup.find("article") or soup.body or soup
     if root is None:
         raise ValueError(f"HTML selector matched no source content: {selector}")
+    if exclude_selector:
+        for tag in reversed(root.select(exclude_selector)):
+            tag.decompose()
     for tag in root.find_all(["script", "style", "noscript", "nav", "footer", "aside"]):
         tag.decompose()
     sections: list[Span] = []
@@ -164,7 +168,7 @@ def parse_document(entry: DocumentInput, data: bytes) -> list[Span]:
         if entry.format == "pdf":
             result = pdf_spans(data, entry.pdf_regions)
         elif entry.format == "html":
-            result = html_spans(data, entry.html_selector)
+            result = html_spans(data, entry.html_selector, entry.html_exclude_selector)
         else:
             result = csv_spans(data, entry.csv_key)
     except (OSError, UnicodeError, csv.Error, ValueError, pdfplumber.utils.exceptions.PdfminerException) as exc:

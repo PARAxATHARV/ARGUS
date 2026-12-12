@@ -9,3 +9,7 @@ The fictional fixture records are AI-assisted development examples. They do not 
 The student reproduced all six live Phase 0 cases on the Mac and supplied the terminal results. Codex corroborated them against the local JSONL trace and implemented the Phase 1 parser, versioned evidence store, scratch BM25, exact MiniLM retrieval, and topic-baseline runner. The three public-source documents were used for development smoke checks. No independent ground-truth verification or exam results are claimed for that pilot.
 
 Codex researched the first BMW lithium source family, checked the original Livent and USGS PDF pages and the IRMA and EU publications, prepared a five-record manifest, and added optional PDF region selection. Codex wrote the development lookup examples and ran the local ingestion, retrieval, date filter and citation checks. The student and an independent reviewer still need to check any annotations used for the frozen evaluation.
+
+## 13 December 2026
+
+The student supplied a local terminal transcript reproducing the five-source retrieval check. After the student approved corpus expansion, Codex researched original publisher and public-sector sources, checked 25 additional HTML selections, and added the downloader and HTML exclusions. Codex ran incremental indexing and baseline development queries on a copy of the student’s local snapshot. The observed ranks, including retrieval misses, are recorded in [project status](../PROJECT_STATUS.md). These development queries and source mappings are AI-assisted and remain outside the frozen evaluation.

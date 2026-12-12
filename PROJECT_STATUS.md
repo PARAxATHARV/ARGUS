@@ -42,4 +42,11 @@ Early runs exposed premature prose responses and repeated missing-key lookups. T
 - On the documented supplier lookup, BM25 ranked Livent’s announcement first and exact MiniLM ranked it second. Both ranked IRMA’s mine-location notice first when the follow-up used the supplier name. With an as-of date of 31 December 2021, both excluded the 2022 notice. The two evidence IDs resolved to the original PDF crop and the notice heading.
 - All 15 repository tests passed, including a regression check that indexing a PDF crop retains the previous full-page citation. The development check used two manual queries. Agent-selected follow-ups and automated abstention for unproven shipments remain to be tested.
 
-Next, expand the initial connected corpus toward the playbook’s 30-document target and continue preparing the independently reviewed evaluation. The Phase 2 investigator will use the same local retrieval interfaces.
+## 30-document development corpus verified
+
+- The student reran the five-source setup and reproduced both supplier and mine-location checks. Two refreshed HTML files advanced that local database to snapshot 7.
+- Adding 25 sources to a copy of snapshot 7 produced snapshot 32 with 30 active records and 196 indexed windows. The five existing records were unchanged, the old Livent citation resolved to the same evidence, and a repeat ingest returned `unchanged` for all 30 records. All 16 repository tests passed.
+- On the larger corpus, the Livent passage ranked first with BM25 and fifteenth with MiniLM. Ganfeng passages outranked it in dense retrieval. Both strategies ranked the Fenix notice, the BMW–Ganfeng announcement and the Mt Marion update first on their respective development queries.
+- Both strategies ranked the 2025 EU battery amendment first after removing the 2024 publication cutoff. The window containing the actual amended date ranked seventh with BM25 and fifteenth with MiniLM. This illustrates why a retrieved document ID alone does not establish that the answer-bearing passage was found.
+
+The [source scope decision](docs/decisions/003-development-corpus-scope.md) records the date range and evidence families. The next implementation step is to connect the Phase 2 Deep Agents investigator to the real corpus and test whether it selects a useful follow-up and identifies insufficient evidence. Independent annotation review and frozen evaluation are pending.

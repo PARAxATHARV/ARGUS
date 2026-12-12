@@ -184,6 +184,24 @@ def test_parser_selection_change_gets_new_evidence_without_breaking_old_citation
     assert corpus.retrieve("nickel", "bm25")["hits"][0]["evidence_id"] != old
 
 
+def test_html_exclusion_versions_the_selected_text(tmp_path):
+    source = tmp_path / "release.html"
+    source.write_text(
+        '<main><p>Graphite.</p><div class="contact"><p>Contact details.</p></div></main>',
+        encoding="utf-8",
+    )
+    corpus = Corpus(tmp_path / "corpus.sqlite3")
+    encoder = FixtureEncoder()
+    corpus.ingest(entry(source, html_selector="main"), encoder)
+    original = corpus.retrieve("graphite", "bm25")["hits"][0]
+    filtered = entry(source, html_selector="main", html_exclude_selector=".contact, .contact p")
+    corpus.ingest(filtered, encoder)
+    result = corpus.retrieve("graphite", "bm25")["hits"][0]
+    assert result["text"] == "Graphite."
+    assert result["evidence_id"] != original["evidence_id"]
+    assert "Contact details." in corpus.inspect(original["evidence_id"])["text"]
+
+
 def test_hand_calculated_bm25():
     assert bm25(1, 1, 2, 4, 4) == pytest.approx(math.log(2))
     assert bm25(0, 0, 0, 0, 0) == 0
