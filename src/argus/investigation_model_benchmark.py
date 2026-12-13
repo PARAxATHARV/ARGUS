@@ -60,6 +60,7 @@ def summarize_case(check, result, corpus, elapsed):
         "parent_expansions": sum(e.get("diagnostics", {}).get("parent_expansions", 0) for e in searches),
         "reranked_candidates": sum(e.get("diagnostics", {}).get("reranked_candidates", 0) for e in searches),
         "source_scoped_calls": sum(e.get("source_format") is not None for e in searches),
+        "document_followup_calls": sum(e.get("document_scope") is not None for e in searches),
         "graph_calls": sum(e["event"] == "graph_search" for e in events),
         "repeated_searches": sum(e["event"] == "search_repeated" for e in events),
         "tool_errors": sum(e["event"] in {"tool_error", "tool_denied"} for e in events),
@@ -91,6 +92,7 @@ def summarize(rows):
         "decoded_submissions": sum(r.get("decoded_submissions", 0) for r in rows),
         "hybrid_search_calls": sum(r.get("hybrid_search_calls", 0) for r in rows),
         "source_scoped_calls": sum(r.get("source_scoped_calls", 0) for r in rows),
+        "document_followup_calls": sum(r.get("document_followup_calls", 0) for r in rows),
         **{key: sum(r.get(key, 0) for r in rows) for key in (
             "unified_search_calls", "adaptive_search_calls", "automatic_graph_traversals", "graph_candidate_hits",
             "returned_graph_hits", "complete_graph_paths", "parent_expansions", "reranked_candidates")},
@@ -104,7 +106,8 @@ def summarize(rows):
 
 async def run_cases(checks, corpus, *, db, snapshot, graph_generation, model_name,
                     model_digest, context_tokens, limits, model_cache, trace_dir,
-                    enhanced_search=False, retrieval_mode="legacy", decode_submission_arrays=False):
+                    enhanced_search=False, retrieval_mode="legacy", decode_submission_arrays=False,
+                    source_followup=False):
     rows = []
     for check in checks:
         start = perf_counter()
@@ -115,6 +118,7 @@ async def run_cases(checks, corpus, *, db, snapshot, graph_generation, model_nam
             graph_generation=graph_generation, use_graph=True,
             enable_reranker=False, enable_checkpoints=False, enable_enhanced_search=enhanced_search,
             retrieval_mode=retrieval_mode, decode_submission_arrays=decode_submission_arrays,
+            enable_source_followup=source_followup,
         )
         elapsed = perf_counter() - start
         result["model_digest"] = model_digest
@@ -137,6 +141,7 @@ def main():
     parser.add_argument("--enhanced-search", action="store_true")
     parser.add_argument("--retrieval-mode", choices=("adaptive", "unified", "legacy"), default="legacy")
     parser.add_argument("--decode-submission-arrays", action="store_true")
+    parser.add_argument("--source-followup", action="store_true")
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("Choose a new benchmark output path")
@@ -162,7 +167,7 @@ def main():
         limits=limits, model_cache=args.model_cache,
         trace_dir=args.output.parent / (args.output.stem + "-traces"),
         enhanced_search=args.enhanced_search, retrieval_mode=args.retrieval_mode,
-        decode_submission_arrays=args.decode_submission_arrays,
+        decode_submission_arrays=args.decode_submission_arrays, source_followup=args.source_followup,
     ))
     after = residency()
     payload = {
@@ -174,6 +179,7 @@ def main():
         "strategy": "agent", "reranker": args.retrieval_mode in {"adaptive", "unified"}, "checkpoints": False,
         "retrieval_mode": args.retrieval_mode,
         "decode_submission_arrays": args.decode_submission_arrays,
+        "source_followup_enabled": args.source_followup,
         "enhanced_search": args.enhanced_search,
         "checks_sha256": digest([c.model_dump(mode="json") for c in checks]),
         "elapsed_seconds": perf_counter() - started,

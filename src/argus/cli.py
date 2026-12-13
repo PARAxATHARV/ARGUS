@@ -256,6 +256,7 @@ def run_investigation(args: argparse.Namespace) -> int:
         enable_reranker=args.rerank, enable_checkpoints=args.checkpoints,
         enable_enhanced_search=args.enhanced_search, retrieval_mode=args.retrieval_mode,
         decode_submission_arrays=args.decode_submission_arrays,
+        enable_source_followup=args.source_followup,
     ))
     result["model_digest"] = artifact["digest"]
     trace = write_trace(result, args.trace_dir)
@@ -401,6 +402,7 @@ def main() -> int:
     query.add_argument("--checkpoints", action="store_true", help="Experimental unverified candidate diagnostics")
     query.add_argument("--enhanced-search", action="store_true", help="Legacy enhanced retrieval ablation")
     query.add_argument("--retrieval-mode", choices=("adaptive", "unified", "legacy"), help="Default: agent-selected adaptive retrieval; unified is always-all baseline")
+    query.add_argument("--source-followup", action="store_true", help="Experimental agent-controlled search within a previously retrieved document")
     query.add_argument("--decode-submission-arrays", action="store_true", help="Experimental lossless JSON array transport decoding before the strict draft gate")
     graph_options = query.add_mutually_exclusive_group()
     graph_options.add_argument("--graph-generation", type=int, help="Pin a relationship index for the corpus snapshot")

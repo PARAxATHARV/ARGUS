@@ -111,6 +111,7 @@ class InvestigationRun(BoundedRun):
     graph: RelationshipIndex | None = None
     enable_reranker: bool = False
     enable_enhanced_search: bool = False
+    enable_source_followup: bool = False
     retrieval_mode: Literal["legacy", "unified", "adaptive"] = "legacy"
     model_cache: Path = MODEL_CACHE
     run_id: str = field(default_factory=lambda: uuid4().hex)
@@ -201,11 +202,24 @@ class InvestigationRun(BoundedRun):
         } for hit, original_hit in zip(hits, result["hits"], strict=True)])
         return {"status": "found" if hits else "no_matches", "snapshot": self.snapshot, "hits": hits}
 
-    async def search_unified(self, query: str, source_format=None, *, methods=METHODS) -> dict:
+    async def search_unified(self, query: str, source_format=None, *, methods=METHODS,
+                             source_reference: str | None = None) -> dict:
         self.check_open()
         methods = validate_methods(methods)
         mode = ADAPTIVE_VERSION if self.retrieval_mode == "adaptive" else VERSION
-        request = (mode + ":" + "+".join(methods), " ".join(query.casefold().split()), TOP_K, source_format)
+        document_id = None
+        if source_reference is not None:
+            if not self.enable_source_followup:
+                raise ValueError("Source follow-up is disabled")
+            citation = self.evidence.get(source_reference)
+            if citation is None:
+                self.record("source_followup_rejected", reference=source_reference)
+                return {"status": "unseen_reference", "hint": "Select a reference returned in this run."}
+            from argus.verifier import source_for
+            source = source_for(self.corpus, citation, self.snapshot, self.as_of)
+            document_id = source["document_id"]
+        request = (mode + ":" + "+".join(methods), " ".join(query.casefold().split()), TOP_K,
+                   source_format, document_id)
         if request in self.searched:
             self.record("search_repeated", strategy=mode, query=query, methods=list(methods))
             return {"status": "repeated_query", "hint": "Use earlier hits or investigate a different fact."}
@@ -215,7 +229,7 @@ class InvestigationRun(BoundedRun):
             return retrieve_unified(self.corpus, query,
                                     encoder=self.encoder if "dense" in methods else None,
                                     reranker=self.reranker, graph=self.graph, snapshot=self.snapshot,
-                                    as_of=self.as_of, source_format=source_format, methods=methods)
+                                    as_of=self.as_of, source_format=source_format, methods=methods, document_id=document_id)
 
         result = await asyncio.to_thread(retrieve)
         self.check_open()
@@ -233,7 +247,7 @@ class InvestigationRun(BoundedRun):
         graph_paths = [{"entities": path["entities"], "references": [refs[k] for k in path["chunks"]]}
                        for path in diag["graph"]["returned_paths"]]
         self.record("search", strategy=mode, query=query, source_format=source_format,
-                    diagnostics=diag, hits=[{
+                    source_reference=source_reference, document_scope=document_id, diagnostics=diag, hits=[{
                         "reference": hit["reference"], "document_id": hit["document_id"],
                         "evidence_id": hit["evidence_id"], "rank": hit["rank"],
                         "span_start": self.evidence[hit["reference"]]["span_start"],
@@ -241,7 +255,7 @@ class InvestigationRun(BoundedRun):
                     } for hit in hits])
         return {"status": "found" if hits else "no_matches", "snapshot": self.snapshot,
                 "hits": hits, "graph_status": diag["graph"]["status"],
-                "candidate_paths": graph_paths, "selected_methods": list(methods)}
+                "candidate_paths": graph_paths, "selected_methods": list(methods), "document_scope": document_id}
 
     def register_evidence(self, hit: dict) -> str:
         reference = self.references.setdefault(hit["chunk_id"], f"E{len(self.references) + 1}")
@@ -408,6 +422,17 @@ def investigation_tools(run: InvestigationRun, *, checkpoints: bool = False):
         return await run.search_unified(query, source_format, methods=methods)
 
     @tool
+    async def search_source(reference: Reference, query: SearchText,
+                            methods: Annotated[list[Literal["bm25", "dense", "graph"]], Field(min_length=1, max_length=3)]) -> dict:
+        """Search other passages in the same original document as a previously returned reference.
+        Choose lexical, dense, graph or a combination. Useful when the first passage is incomplete,
+        e.g. a summary rather than the operative clause, table or detailed wording. No other document
+        is searched. A graph path must be supported entirely within the selected document."""
+        if len(set(methods)) != len(methods):
+            return {"status": "invalid_methods", "hint": "Select distinct methods."}
+        return await run.search_unified(query, methods=methods, source_reference=reference)
+
+    @tool
     async def search_lexical(query: SearchText) -> dict:
         """Search with BM25. Use focused names, dates or phrases found in the question or prior evidence."""
         return await run.search("bm25", query, 2)
@@ -456,6 +481,8 @@ def investigation_tools(run: InvestigationRun, *, checkpoints: bool = False):
 
     if run.retrieval_mode == "adaptive":
         tools = [search_evidence, read_evidence, submit_report]
+        if run.enable_source_followup:
+            tools.append(search_source)
     elif run.retrieval_mode == "unified":
         tools = [retrieve_evidence, read_evidence, submit_report]
     else:
@@ -489,6 +516,7 @@ async def investigate(
     enable_enhanced_search: bool = False,
     retrieval_mode: Literal["adaptive", "unified", "legacy"] | None = None,
     decode_submission_arrays: bool = False,
+    enable_source_followup: bool = False,
 ) -> dict:
     if retrieval_mode is None:
         retrieval_mode = ("legacy" if strategy != "agent" or enable_enhanced_search or enable_reranker
@@ -497,6 +525,8 @@ async def investigate(
         raise ValueError("Unknown retrieval mode")
     if retrieval_mode != "legacy" and (strategy != "agent" or enable_enhanced_search or enable_reranker):
         raise ValueError("Contextual retrieval modes require agent strategy and include learned reranking")
+    if enable_source_followup and retrieval_mode != "adaptive":
+        raise ValueError("Source follow-up requires adaptive retrieval")
     question = question.strip()
     if not 1 <= len(question) <= 1200:
         raise ValueError("An investigation question must be between 1 and 1200 characters.")
@@ -522,7 +552,8 @@ async def investigate(
         raise ValueError(f"Graph generation {graph_generation} is unavailable for snapshot {pinned_snapshot}.")
     run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, graph=graph, enable_reranker=enable_reranker,
                            model_cache=model_cache, limits=limits,
-                           enable_enhanced_search=enable_enhanced_search, retrieval_mode=retrieval_mode)
+                           enable_enhanced_search=enable_enhanced_search, retrieval_mode=retrieval_mode,
+                           enable_source_followup=enable_source_followup)
     tools = investigation_tools(run, checkpoints=enable_checkpoints)
     messages = [{"role": "user", "content": question}]
     policy = POLICY
@@ -602,6 +633,7 @@ async def investigate(
         "reranker": MiniLMReranker.key if enable_reranker or retrieval_mode in {"adaptive", "unified"} else None,
         "retrieval_mode": retrieval_mode,
         "decode_submission_arrays": decode_submission_arrays,
+        "source_followup_enabled": enable_source_followup,
         "strategy": strategy, "reason": reason, "report": run.report, "events": run.events,
         "checkpoints_enabled": enable_checkpoints,
         "enhanced_search_enabled": enable_enhanced_search,

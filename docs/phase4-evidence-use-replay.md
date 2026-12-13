@@ -59,3 +59,5 @@ two repeatedly used cases; confirm on fresh questions before integrating.
 Independent BMW evaluation (at least 50 distinct frozen questions) remains
 open. No automated semantic metric is claimed. Two fictional regression
 tests authored; local tests and live replays have not been run by assistant.
+
+Student result: 75 tests passed. Both arms accepted both drafts but each cited complete groups in only one case; neither answered the other-owner question. No completeness policy adopted. See [measurements](../results/phase4/evidence-use-replay-student-summary.json).

@@ -313,6 +313,7 @@ class Corpus:
         self, question: str, strategy: Literal["bm25", "dense"], *, encoder: Encoder | None = None,
         top_k: int = 5, snapshot: int | None = None, as_of: date | None = None,
         source_format: Literal["pdf", "html", "csv"] | None = None,
+        document_id: str | None = None,
     ) -> dict:
         if source_format not in (None, "pdf", "html", "csv"):
             raise ValueError("Unsupported source format")
@@ -332,6 +333,8 @@ class Corpus:
             if source_format is not None:
                 rows = {key: row for key, row in rows.items()
                         if json.loads(row["metadata"])["format"] == source_format}
+            if document_id is not None:
+                rows = {key: row for key, row in rows.items() if row["document_id"] == document_id}
             if strategy == "dense":
                 if encoder is None:
                     raise ValueError("Dense retrieval requires the configured encoder")

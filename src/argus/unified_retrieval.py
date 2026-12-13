@@ -33,7 +33,7 @@ def names_in(text, names):
     return list(dict.fromkeys(item[2] for item in sorted(found)))
 
 
-def graph_candidates(graph, query, fused, *, as_of, source_format, corpus, snapshot):
+def graph_candidates(graph, query, fused, *, as_of, source_format, corpus, snapshot, document_id=None):
     info = {"status": "unavailable" if graph is None else "no_matching_entity",
             "generation": graph.generation if graph is not None else None,
             "seeds": [], "query_seeds": [], "candidate_count": 0, "paths": 0,
@@ -69,6 +69,8 @@ def graph_candidates(graph, query, fused, *, as_of, source_format, corpus, snaps
                 hit = edge["source"]
                 source = corpus.inspect(hit["evidence_id"], snapshot=snapshot, as_of=as_of)
                 if source_format and source["metadata"]["format"] != source_format:
+                    break
+                if document_id is not None and source["document_id"] != document_id:
                     break
                 bundle.append((hit, {"assertion_id": edge["assertion_id"],
                                      "subject": edge["subject"], "predicate": edge["predicate"],
@@ -123,18 +125,20 @@ def overlaps(a, b):
 
 
 def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
-                     as_of: date | None = None, source_format=None, methods=METHODS):
+                     as_of: date | None = None, source_format=None, methods=METHODS, document_id=None):
     methods = validate_methods(methods)
     if graph is not None and graph.snapshot != snapshot:
         raise ValueError("Graph snapshot differs from retrieval snapshot")
     start = perf_counter()
     scope = dict(snapshot=snapshot, as_of=as_of, source_format=source_format, top_k=CANDIDATE_K)
+    if document_id is not None:
+        scope["document_id"] = document_id
     lexical = corpus.retrieve(query, "bm25", **scope)["hits"] if "bm25" in methods else []
     dense = corpus.retrieve(query, "dense", encoder=encoder, **scope)["hits"] if "dense" in methods else []
     first = reciprocal_rank_fusion({"bm25": lexical, "dense": dense})
     if "graph" in methods:
         graph_hits, paths, info = graph_candidates(graph, query, first, as_of=as_of,
-                                                   source_format=source_format, corpus=corpus, snapshot=snapshot)
+                                                   source_format=source_format, corpus=corpus, snapshot=snapshot, document_id=document_id)
     else:
         graph_hits, paths = [], []
         info = {"status": "not_selected", "generation": None, "seeds": [], "query_seeds": [],
@@ -174,6 +178,7 @@ def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
     info["returned_paths"] = complete_paths
     return {"snapshot": snapshot, "strategy": VERSION, "hits": hits,
             "diagnostics": {"version": VERSION, "selected_methods": list(methods),
+                            "document_scope": document_id,
                             "executed_methods": [m for m in methods if m != "graph" or graph is not None],
                             "lexical_candidates": len(lexical),
                             "dense_candidates": len(dense), "fused_candidates": len(fused),

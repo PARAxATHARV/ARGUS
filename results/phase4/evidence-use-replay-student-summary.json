@@ -1,0 +1,73 @@
+{
+  "source": "Student Mac terminal transcript; underlying evidence packets not independently accessed",
+  "implementation_commit": "13c5665739be8797cfde3e48e28e8bae1e6b529864b995e4b3c7d6e7dc4abe5e",
+  "tests": {
+    "passed": 75,
+    "seconds": 5.06
+  },
+  "model": "qwen3.5:4b",
+  "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "cases": [
+    {
+      "id": "mt-marion-chain",
+      "packet_sha256": "b0512ac057336271ddca138e622c8f72365711ba7154191b52e0077d290c6a20",
+      "packet_group_matches": [
+        true,
+        true
+      ],
+      "arms": [
+        {
+          "arm": "baseline",
+          "seconds": 13.978341249981895,
+          "cited_groups": [
+            true,
+            false
+          ],
+          "observation": "Combined two premises into one finding citing E3 only; signing date wording needs review."
+        },
+        {
+          "arm": "completeness",
+          "seconds": 8.498577207908966,
+          "cited_groups": [
+            true,
+            false
+          ],
+          "observation": "Combined two premises citing E3 only; added subsidiary relation not independently checked."
+        }
+      ]
+    },
+    {
+      "id": "mt-marion-dependent",
+      "packet_sha256": "ff5af236b5048558177a77c28db9d1e5937ba6137fbe04a052825daee1af6d5c",
+      "packet_group_matches": [
+        true,
+        true
+      ],
+      "arms": [
+        {
+          "arm": "completeness",
+          "seconds": 9.991041959030554,
+          "cited_groups": [
+            true,
+            true
+          ],
+          "observation": "Incorrectly names Jiangxi Ganfeng as other owner alongside Ganfeng."
+        },
+        {
+          "arm": "baseline",
+          "seconds": 10.977813208010048,
+          "cited_groups": [
+            true,
+            true
+          ],
+          "observation": "Names Jiangxi Ganfeng as other owner instead of MinRes, though wording names both parties."
+        }
+      ]
+    }
+  ],
+  "all_drafts_accepted": true,
+  "model_calls_per_arm": 1,
+  "tool_calls_per_arm": 1,
+  "decision": "Do not adopt completeness policy. No improvement on either cited group coverage or requested owner identification. Continue ADR 007 source-scoped follow-up experiment for distinct operative-clause retrieval failure.",
+  "limitations": "Two repeatedly used development cases, one run per arm. Full exact packet and citation support not independently inspected. No general accuracy estimate."
+}

@@ -84,3 +84,5 @@ Set `TRACE` to an accepted local investigation trace. Each assessment covers the
 3. Before claiming exam completion, evaluate frozen BMW questions with independently verified answers and relevant evidence, including evidence-removal controls. Section 5 requires at least 50 distinct test queries. Published training labels remove the training annotation workload. The final project query evaluation measures a different outcome. Still open are upload-through-UI, end-to-end incremental graph updates, independent relation/verification metrics and the remaining resource comparisons.
 
 Follow-up: [matched evidence-use replay](../phase4-evidence-use-replay.md) isolates the answer completeness failure before any source-scoped retrieval change. No new training labels or live policy change.
+
+Evidence-only replay did not resolve role comprehension. [Source-scoped follow-up](../phase4-source-followup.md) now implements the separate navigation experiment as an opt-in tool. Published-label classifier decisions unchanged.

@@ -212,3 +212,7 @@ Actual retrieved coverage 87.5%, cited 62.5%. Both dependent cases retrieved exp
 ## Evidence-use replay after published-label training
 
 Preserve ADR 007: optional climate passage BERT, experimental ANLI BERT, agent-selected retrieval. Added matched evidence-only 4B Deep Agents replay on historical adaptive packets with identical source spans and budgets, baseline versus explicit completeness policy. No retrieval or live default changes. Semantic review of requested facts, omissions and unsupported qualifiers pending. Two fictional tests authored, not run by assistant. See [protocol](docs/phase4-evidence-use-replay.md). At least 50 independently verified frozen BMW questions remain outstanding.
+
+## Evidence-use replay measured; source-scoped follow-up
+
+75 tests passed in 5.06 s. Both replay arms accepted 2/2 drafts, cited complete sets in 1/2, and failed the requested other-owner answer. Completeness prompt not adopted. See [measurements](results/phase4/evidence-use-replay-student-summary.json). Added optional agent-selected source follow-up restricted to previously observed document, selected methods only, original snapshot/cutoff and provenance. No reindexing or default change. Two fictional tests unrun by assistant. Next matched 4B current baseline and source-followup experiment; external NLI transfer and independent 50-question evaluation remain open.
