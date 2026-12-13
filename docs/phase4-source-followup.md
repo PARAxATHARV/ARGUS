@@ -37,3 +37,5 @@ score. If not used or not helpful, retain optional mode. Two fictional
 tests authored, not executed by assistant. Next external finance NLI
 transfer evaluation and frozen BMW questions remain necessary. No model
 approved for publication.
+
+Student results: both 7/8 drafts, 6/8 complete cited sets, 75% coverage; optional arm zero document follow-up calls, zero graph traversals. Keep off by default. See [results](../results/phase4/source-followup-student-summary.json). Continue [external verification transfer](phase4-climate-transfer.md).

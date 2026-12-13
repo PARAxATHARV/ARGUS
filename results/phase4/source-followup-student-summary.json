@@ -1,0 +1,90 @@
+{
+  "source": "Student Mac terminal transcripts; raw traces not independently accessed",
+  "implementation_commit": "5123d7f0ebcca426e2973a8d06cfbad4d273280d2a60a1bc7f942e5557d9301f",
+  "tests": {
+    "passed": 77,
+    "seconds": 5.23
+  },
+  "model": "qwen3.5:4b",
+  "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "snapshot": 32,
+  "graph_generation": 5,
+  "context_tokens": 6144,
+  "limits": {
+    "model_calls": 8,
+    "tool_calls": 12,
+    "seconds": 90
+  },
+  "checks_sha256": "3513ec65ab499b6ab3814108caa47c8ba5316773b20a5174606fa46d50f4319f",
+  "runs": [
+    {
+      "source_followup_enabled": false,
+      "elapsed_seconds": 202.44713079207577,
+      "accepted_drafts": 7,
+      "complete_cited_evidence_sets": 6,
+      "mean_cited_evidence_coverage": 0.75,
+      "model_calls": 29,
+      "tool_calls": 28,
+      "tool_errors": 6,
+      "stop_reasons": {
+        "draft_accepted": 7,
+        "model_budget": 1
+      },
+      "document_followup_calls": 0,
+      "adaptive_search_calls": 10,
+      "adaptive_method_combinations": {
+        "bm25+dense": 7,
+        "bm25+graph": 3
+      },
+      "automatic_graph_traversals": 3,
+      "graph_candidate_hits": 9,
+      "returned_graph_hits": 2,
+      "complete_graph_paths": 1,
+      "parent_expansions": 23,
+      "reranked_candidates": 266,
+      "median_seconds": 17.229788770957384,
+      "p95_seconds": 65.43425762502011
+    },
+    {
+      "source_followup_enabled": true,
+      "elapsed_seconds": 233.60429666703567,
+      "accepted_drafts": 7,
+      "complete_cited_evidence_sets": 6,
+      "mean_cited_evidence_coverage": 0.75,
+      "model_calls": 31,
+      "tool_calls": 28,
+      "tool_errors": 5,
+      "stop_reasons": {
+        "draft_accepted": 7,
+        "deadline": 1
+      },
+      "document_followup_calls": 0,
+      "adaptive_search_calls": 13,
+      "adaptive_method_combinations": {
+        "bm25+dense": 12,
+        "bm25": 1
+      },
+      "automatic_graph_traversals": 0,
+      "graph_candidate_hits": 0,
+      "returned_graph_hits": 0,
+      "complete_graph_paths": 0,
+      "parent_expansions": 26,
+      "reranked_candidates": 352,
+      "median_seconds": 18.493300417088903,
+      "p95_seconds": 90.02449787501246
+    }
+  ],
+  "case_coverage_both": {
+    "livent-agreement": 1,
+    "fenix-location": 1,
+    "mt-marion-chain": 1,
+    "battery-original-date": 1,
+    "battery-amended-date": 0,
+    "usgs-csv-2024-imports": 1,
+    "fenix-dependent": 1,
+    "mt-marion-dependent": 0
+  },
+  "observations": "Both returned obsolete amendment date; dependent Mt Marion failed in both. Fenix dependent draft accepted with both source groups in both, but optional arm combined premises rather than citing each separately. Optional arm Mt Marion chain omitted MinRes; baseline named both owners. No recorded successful document followup; no graph traversal in optional arm.",
+  "decision": "Keep source-followup optional/off, current adaptive baseline unchanged; no demonstrated navigation benefit. Move to external verification evaluation.",
+  "limitations": "Single runs of repeated development cases; coverage is literal source/term proxy, not factual accuracy; no causal attribution for graph choice or runtime."
+}

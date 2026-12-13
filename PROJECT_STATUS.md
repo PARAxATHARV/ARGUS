@@ -216,3 +216,7 @@ Preserve ADR 007: optional climate passage BERT, experimental ANLI BERT, agent-s
 ## Evidence-use replay measured; source-scoped follow-up
 
 75 tests passed in 5.06 s. Both replay arms accepted 2/2 drafts, cited complete sets in 1/2, and failed the requested other-owner answer. Completeness prompt not adopted. See [measurements](results/phase4/evidence-use-replay-student-summary.json). Added optional agent-selected source follow-up restricted to previously observed document, selected methods only, original snapshot/cutoff and provenance. No reindexing or default change. Two fictional tests unrun by assistant. Next matched 4B current baseline and source-followup experiment; external NLI transfer and independent 50-question evaluation remain open.
+
+## Source follow-up measured; external verifier transfer
+
+77 tests passed. Current and optional follow-up 4B both 6/8 complete cited sets, 75% coverage, 7/8 drafts. Optional arm recorded zero document follow-up calls and zero graph traversals; no benefit shown, keep off by default. See [measurements](results/phase4/source-followup-student-summary.json). FinNLI expert test download not verified. Added evaluation-only CLIMATE-FEVER transfer with original publisher labels, frozen ANLI lexical/BERT and released DeBERTa, no new training or publication. Two tests authored/unrun; source download and local evaluation pending. Financial and independent BMW evaluation still open. See [protocol](docs/phase4-climate-transfer.md).

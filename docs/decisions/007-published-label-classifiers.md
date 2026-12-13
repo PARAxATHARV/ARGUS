@@ -86,3 +86,5 @@ Set `TRACE` to an accepted local investigation trace. Each assessment covers the
 Follow-up: [matched evidence-use replay](../phase4-evidence-use-replay.md) isolates the answer completeness failure before any source-scoped retrieval change. No new training labels or live policy change.
 
 Evidence-only replay did not resolve role comprehension. [Source-scoped follow-up](../phase4-source-followup.md) now implements the separate navigation experiment as an opt-in tool. Published-label classifier decisions unchanged.
+
+Source-followup evaluation showed no benefit. FinNLI expert test download could not be verified; [CLIMATE-FEVER transfer](../phase4-climate-transfer.md) is a distinct sustainability diagnostic, not a financial substitute or BMW benchmark.
