@@ -1,0 +1,61 @@
+{
+  "source": "Student-supplied Mac terminal transcript, 2026-12-13; aggregate output only; raw JSON not inspected",
+  "implementation_commit": "ef1e124e29aa86275f47d8f3f851829a07e77f5bacc4b36e3d5a92cb674ce49a",
+  "local_dependency_changes": "ann = [\"chromadb==1.5.9\"]; uv.lock updated locally, not yet committed",
+  "commands": {
+    "lock_check": "Resolved 179 packages in 16ms",
+    "chromadb": "1.5.9",
+    "tests": "26 passed in 2.41s",
+    "benchmark": "uv run --offline --frozen --group ann python -m argus.ann_benchmark --snapshot 32 --previous-snapshot 7 --top-k 5 --candidate-k 20 --repeats 5"
+  },
+  "raw_report_local": "artifacts/ann/ann-2077ca644b1047848b1c78e33d58f6a1/results.json",
+  "summary": {
+    "mean_ann_recall_at_k": 1,
+    "defined_ann_recall_samples": 30,
+    "exact": {
+      "first_repeat_complete_cases": 3,
+      "mean_first_repeat_evidence_coverage": 0.5,
+      "median_search_ms": 0.0331465,
+      "p95_search_ms": 0.0490266
+    },
+    "hnsw": {
+      "first_repeat_complete_cases": 3,
+      "mean_first_repeat_evidence_coverage": 0.5,
+      "median_search_ms": 0.277813,
+      "p95_search_ms": 0.4225188999999998
+    }
+  },
+  "population_metrics": [
+    {
+      "as_of": null,
+      "windows": 196,
+      "fingerprint": "0565b78aa04e93b3d2b5939ab29669b1ea6111c6495e0dc1fd0c62eefeaafb77",
+      "exact_load_ms": 18.537292,
+      "exact_vector_bytes": 301056,
+      "chroma_build_ms": 307.993416,
+      "chroma_storage_bytes": 1003324,
+      "process_peak_rss_bytes": 507527168
+    },
+    {
+      "as_of": "2024-12-31",
+      "windows": 160,
+      "fingerprint": "087d28d2332878f6be9a69db7d016f4dbe9a601f9924f0eaab2f940dd8fb7fde",
+      "exact_load_ms": 3.937875,
+      "exact_vector_bytes": 245760,
+      "chroma_build_ms": 19.155,
+      "chroma_storage_bytes": 855384,
+      "process_peak_rss_bytes": 566198272
+    }
+  ],
+  "update": {
+    "from_snapshot": 7,
+    "to_snapshot": 32,
+    "added": 174,
+    "removed": 0,
+    "unchanged": 22,
+    "exact_full_reload_ms": 2.9415,
+    "chroma_update_ms": 12.45925,
+    "chroma_storage_bytes": 962364,
+    "population_fingerprint": "0565b78aa04e93b3d2b5939ab29669b1ea6111c6495e0dc1fd0c62eefeaafb77"
+  }
+}

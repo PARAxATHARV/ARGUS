@@ -15,3 +15,5 @@ The course brief governs the submission. This checklist maps its sections 4–6 
 | Submission | Working upload, query, evidence inspection and strategy comparison. Include source, configuration, dependencies, lawful data access, measured results, report and AI-use declaration. | 6 |
 
 Phase 0 evidence comes from fictional fixtures. See [project status](../PROJECT_STATUS.md) for measured runtime checks.
+
+Development evidence for requirement G (exact versus approximate index): [ANN comparison](phase3-ann.md) and [decision](decisions/004-exact-search-default.md). Student execution is recorded; isolated memory, controlled cold timing, full frozen evaluation, other resource dimensions and reproducible committed lock are pending. This does not mark requirement G complete.

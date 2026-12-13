@@ -1,4 +1,4 @@
-# Phase 3 exact versus approximate vector search (pending execution)
+# Phase 3 exact versus approximate vector search (student development run recorded)
 
 This experimental command compares the existing NumPy dot-product baseline with
 a local Chroma 1.5.9 HNSW index. It does not change agent tools or the corpus.
@@ -64,6 +64,10 @@ and [collections](https://cookbook.chromadb.dev/core/collections/).
 - Record actual output, hardware, limitations, and decision in project status.
 - Keep exact search as production default until evidence supports a change.
 
-No benchmark or new test results are claimed yet. This does not close Phase 3
+The student executed the benchmark on 2026-12-13. See the observations below. This does not close Phase 3
 or earlier partial Phase 2 checks. Production incremental ANN publication,
 independent annotation and remaining resource experiments are separate work.
+
+## Observed development results (2026-12-13)
+
+The student supplied a terminal transcript: Chroma 1.5.9, lock check resolved 179 packages, 26 tests passed in 2.41 seconds. The aggregate numbers are transcribed in [results](../results/ann/snapshot32-student-summary-2026-12-13.json); the raw report remains local and was not inspected by the assistant. The exact median search was 0.0331465 ms and HNSW 0.277813 ms; both returned 3/6 complete evidence sets and 50% average evidence-group coverage. ANN Recall@5 was 1.0 across 30 samples. The exact baseline remains the default (see [ADR 004](decisions/004-exact-search-default.md)). The lock changes must still be committed. Use `uv sync --frozen --group ann --group ui` to retain Streamlit alongside the ANN group. The raw report should be retained locally; no private data, model cache or corpus database should be committed.

@@ -32,3 +32,7 @@ The [relationship retrieval guide](docs/phase3-relationships.md) shows how to in
 The [retrieval comparison guide](docs/phase3-retrieval.md) covers lexical and dense fusion, optional local reranking and passage coverage checks.
 
 Use `git pull --ff-only` from the ARGUS checkout to get the latest published changes on `main`.
+
+## Optional ANN development benchmark
+
+See [exact versus HNSW](docs/phase3-ann.md) for the student-run comparison and reproducibility instructions. Exact NumPy is retained as the default. To retain Streamlit when installing the optional ANN group, use `uv sync --frozen --group ann --group ui` once the validated dependency changes are committed.
