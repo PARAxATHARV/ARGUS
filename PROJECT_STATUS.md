@@ -194,3 +194,7 @@ Student identified conflict between always-all default and Requirement B. Defaul
 ## Trace audit and narrow transport probe
 
 Actual retrieved coverage 87.5%, cited 62.5%. Both dependent cases retrieved expected groups but failed submission. Fenix repeated searches; Mt Marion six string-array errors and apparent owner confusion. Amended date operative group missing. See [measurements](results/phase4/adaptive-retrieval-trace-audit-student-summary.json). Optional one-layer JSON array decoding preserves strict draft validation and reference checks. No retrieval or semantic changes. Tests unrun by assistant. Next 4B validation then actual NLI training.
+
+## Phase 4 NLI smoke and annotation workflow
+
+69 tests passed in 3.89 s. Transport probe unchanged: 6/8 drafts, 62.5% cited coverage, 7 errors, zero decoded submissions. Keep optional disabled; do not infer cause from summary. Actual DeBERTa CPU fine-tuning completed six optimizer steps in 4.935 s; encoder digest changed, 141897219 trainable parameters. Fictional test macro F1 lexical .5222, pretrained and tuned both 1.0: no domain improvement. Real annotation queue 141 pending slots (93/24/24). See [measurements](results/phase4/nli-smoke-student-summary.json). Added optional local 4B training-only suggestions and separate review packets, explicit review/exclusion, canonical assembly validation. Human-authored dev/test, actual independent review required. Two tests not run by assistant; no real domain training or deployment yet. See [protocol](docs/phase4-nli-annotation.md).

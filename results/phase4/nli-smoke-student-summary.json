@@ -1,0 +1,72 @@
+{
+  "source": "Student Mac terminal transcript; local checkpoint and full results file not independently accessed",
+  "implementation_commit": "be4426543a7b5c120f77fe48d87c99bc9ea3781108a9d7b25794fd86e66022b4",
+  "tests": {
+    "passed": 69,
+    "seconds": 3.89
+  },
+  "transport": {
+    "model": "qwen3.5:4b",
+    "snapshot": 32,
+    "graph_generation": 5,
+    "checks_sha256": "3513ec65ab499b6ab3814108caa47c8ba5316773b20a5174606fa46d50f4319f",
+    "accepted_drafts": 6,
+    "complete_cited_evidence_sets": 5,
+    "mean_cited_evidence_coverage": 0.625,
+    "model_calls": 34,
+    "tool_calls": 32,
+    "tool_errors": 7,
+    "decoded_submissions": 0,
+    "elapsed_seconds": 261.54571233305614,
+    "median_seconds": 19.551019771024585,
+    "stop_reasons": {
+      "draft_accepted": 6,
+      "deadline": 1,
+      "model_budget": 1
+    },
+    "decision": "No observed improvement; retain experimental flag disabled by default. New error details not inspected."
+  },
+  "smoke": {
+    "status": "fictional_training_smoke_only",
+    "model": "cross-encoder/nli-deberta-v3-small",
+    "revision": "fa2804872c3b4bd748f38c0185cc85775361e735",
+    "device": "cpu",
+    "torch_version": "2.15.0",
+    "seed": 42,
+    "threads": 4,
+    "epochs": 1,
+    "batch_size": 2,
+    "learning_rate": 0.00002,
+    "trainable_parameters": 141897219,
+    "encoder_tensor": "deberta.encoder.layer.0.attention.self.query_proj.weight",
+    "encoder_before_sha256": "a500898219d7ed3954b846e4074306e2f8ca1d1701c7a00c6238981ba849a46d",
+    "encoder_after_sha256": "b2040a0054da853ed25f04017d944595f9fc5164bac410237e948224e66d2a8c",
+    "encoder_weights_changed": true,
+    "optimizer_steps": 6,
+    "mean_batch_loss": 0.1384453070544017,
+    "dev_macro_f1": 0.38888888888888884,
+    "elapsed_seconds": 4.935124416952021,
+    "split_counts": {
+      "train": 12,
+      "dev": 6,
+      "test": 6
+    },
+    "dataset_sha256": "88e399edf88a54af023f778d58abdf59b8836bcefedd6eb194f407f65b17155a",
+    "test_macro_f1": {
+      "lexical_baseline": 0.5222222222222221,
+      "pretrained_nli": 1,
+      "fine_tuned_nli": 1
+    }
+  },
+  "annotation_queue": {
+    "snapshot": 32,
+    "pending_rows": 141,
+    "by_split": {
+      "train": 93,
+      "dev": 24,
+      "test": 24
+    }
+  },
+  "disk_available_gib_before_training": 22,
+  "limitations": "Fictional 6-example test, no improvement over pretrained, no reviewed domain labels or deployment. Local weights not independently verified."
+}

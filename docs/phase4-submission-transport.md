@@ -24,3 +24,5 @@ Compare actual claim correctness and decoded submissions, not just coverage.
 Single-run variability is a confound. Tests authored, not executed by assistant.
 Then resume [NLI training](phase4-nli-training.md); do not repeatedly tune
 against the same development cases. Independent review remains required.
+
+Student result: 69 tests passed; transport run 6/8 accepted, 62.5% coverage, seven tool errors and zero decoded submissions. No improvement demonstrated, flag remains optional/off. New exact failure details not inspected. See [results](../results/phase4/nli-smoke-student-summary.json).

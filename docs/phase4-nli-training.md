@@ -81,3 +81,5 @@ matrix, unsupported acceptance and false rejection. Do not deploy simply
 because weights change or smoke passes. Calibration, review quality,
 held-out performance and resource suitability remain required. Three
 regression tests authored, not executed by assistant.
+
+Student smoke completed actual training with changed encoder digest, six optimizer steps and 4.935 s runtime. Both pretrained and tuned test macro F1 1.0 on six fictional items. Queue 141 slots, 93 train/24 dev/24 test. See [measurements](../results/phase4/nli-smoke-student-summary.json) and [local annotation workflow](phase4-nli-annotation.md). No domain benefit yet demonstrated.
