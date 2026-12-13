@@ -25,6 +25,7 @@ dependencies = [
 argus = "argus.cli:main"
 
 [dependency-groups]
+ann = ["chromadb==1.5.9"]
 dev = ["pytest>=8.4,<10"]
 ui = ["streamlit>=1.50,<2"]
 
