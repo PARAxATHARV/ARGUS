@@ -17,6 +17,7 @@ from argus.corpus import Corpus
 from argus.embeddings import MiniLM
 from argus.ranking import MiniLMReranker, rerank_passages, retrieve_strategies
 from argus.relationships import RelationshipIndex
+from argus.unified_retrieval import TOP_K, VERSION, retrieve_unified
 
 DATABASE = Path("artifacts/bmw-development/corpus.sqlite3")
 MODEL_CACHE = Path("artifacts/models")
@@ -71,6 +72,7 @@ class InvestigationRun(BoundedRun):
     graph: RelationshipIndex | None = None
     enable_reranker: bool = False
     enable_enhanced_search: bool = False
+    retrieval_mode: Literal["legacy", "unified"] = "legacy"
     model_cache: Path = MODEL_CACHE
     run_id: str = field(default_factory=lambda: uuid4().hex)
     evidence: dict[str, dict] = field(default_factory=dict)
@@ -159,6 +161,45 @@ class InvestigationRun(BoundedRun):
             "span_start": original_hit["span_start"], "span_end": original_hit["span_end"],
         } for hit, original_hit in zip(hits, result["hits"], strict=True)])
         return {"status": "found" if hits else "no_matches", "snapshot": self.snapshot, "hits": hits}
+
+    async def search_unified(self, query: str, source_format=None) -> dict:
+        self.check_open()
+        request = (VERSION, " ".join(query.casefold().split()), TOP_K, source_format)
+        if request in self.searched:
+            self.record("search_repeated", strategy=VERSION, query=query)
+            return {"status": "repeated_query", "hint": "Use earlier hits or investigate a different fact."}
+        self.searched.add(request)
+
+        def retrieve():
+            return retrieve_unified(self.corpus, query, encoder=self.encoder, reranker=self.reranker,
+                                    graph=self.graph, snapshot=self.snapshot, as_of=self.as_of,
+                                    source_format=source_format)
+
+        result = await asyncio.to_thread(retrieve)
+        self.check_open()
+        hits = []
+        refs = {}
+        for hit in result["hits"]:
+            reference = self.register_evidence(hit)
+            saved = self.evidence[reference]
+            refs[hit["chunk_id"]] = reference
+            hits.append({"reference": reference, "rank": hit["rank"],
+                         **{key: saved[key] for key in ("evidence_id", "document_id", "title",
+                                                        "publication_date", "source_url", "anchor", "text", "format")},
+                         "candidate_relationships": hit.get("graph_assertions", [])})
+        diag = result["diagnostics"]
+        graph_paths = [{"entities": path["entities"], "references": [refs[k] for k in path["chunks"]]}
+                       for path in diag["graph"]["returned_paths"]]
+        self.record("search", strategy=VERSION, query=query, source_format=source_format,
+                    diagnostics=diag, hits=[{
+                        "reference": hit["reference"], "document_id": hit["document_id"],
+                        "evidence_id": hit["evidence_id"], "rank": hit["rank"],
+                        "span_start": self.evidence[hit["reference"]]["span_start"],
+                        "span_end": self.evidence[hit["reference"]]["span_end"],
+                    } for hit in hits])
+        return {"status": "found" if hits else "no_matches", "snapshot": self.snapshot,
+                "hits": hits, "graph_status": diag["graph"]["status"],
+                "candidate_paths": graph_paths}
 
     def register_evidence(self, hit: dict) -> str:
         reference = self.references.setdefault(hit["chunk_id"], f"E{len(self.references) + 1}")
@@ -294,6 +335,14 @@ class InvestigationRun(BoundedRun):
 
 def investigation_tools(run: InvestigationRun, *, checkpoints: bool = False):
     @tool
+    async def retrieve_evidence(query: SearchText,
+                                source_format: Literal["pdf", "html", "csv"] | None = None) -> dict:
+        """Retrieve focused evidence with combined semantic, lexical and graph search,
+        learned ranking and surrounding source context. Specify a format only if required.
+        Returns up to three cited passages. Relationships are candidates, not verified facts."""
+        return await run.search_unified(query, source_format)
+
+    @tool
     async def search_lexical(query: SearchText) -> dict:
         """Search with BM25. Use focused names, dates or phrases found in the question or prior evidence."""
         return await run.search("bm25", query, 2)
@@ -340,15 +389,18 @@ def investigation_tools(run: InvestigationRun, *, checkpoints: bool = False):
         """Discard a saved candidate that later evidence has weakened or superseded."""
         return run.discard_checkpoint(candidate_id)
 
-    tools = [search_lexical, search_semantic, read_evidence, submit_report]
-    if run.enable_enhanced_search:
-        tools.append(search_hybrid)
+    if run.retrieval_mode == "unified":
+        tools = [retrieve_evidence, read_evidence, submit_report]
+    else:
+        tools = [search_lexical, search_semantic, read_evidence, submit_report]
+        if run.enable_enhanced_search:
+            tools.append(search_hybrid)
+        if run.graph is not None:
+            tools.append(search_relationships)
+        if run.enable_reranker:
+            tools.append(rerank_evidence)
     if checkpoints:
         tools.extend([save_finding, withdraw_finding])
-    if run.graph is not None:
-        tools.append(search_relationships)
-    if run.enable_reranker:
-        tools.append(rerank_evidence)
     for item in tools:
         item.handle_validation_error = explain_validation_error
     return tools
@@ -368,7 +420,15 @@ async def investigate(
     graph_generation: int | None = None, use_graph: bool = True,
     enable_reranker: bool = False, enable_checkpoints: bool = False,
     enable_enhanced_search: bool = False,
+    retrieval_mode: Literal["unified", "legacy"] | None = None,
 ) -> dict:
+    if retrieval_mode is None:
+        retrieval_mode = ("legacy" if strategy != "agent" or enable_enhanced_search or enable_reranker
+                          else "unified")
+    if retrieval_mode not in {"unified", "legacy"}:
+        raise ValueError("Unknown retrieval mode")
+    if retrieval_mode == "unified" and (strategy != "agent" or enable_enhanced_search or enable_reranker):
+        raise ValueError("Unified retrieval is adaptive and already includes hybrid search and reranking")
     question = question.strip()
     if not 1 <= len(question) <= 1200:
         raise ValueError("An investigation question must be between 1 and 1200 characters.")
@@ -394,10 +454,20 @@ async def investigate(
         raise ValueError(f"Graph generation {graph_generation} is unavailable for snapshot {pinned_snapshot}.")
     run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, graph=graph, enable_reranker=enable_reranker,
                            model_cache=model_cache, limits=limits,
-                           enable_enhanced_search=enable_enhanced_search)
+                           enable_enhanced_search=enable_enhanced_search, retrieval_mode=retrieval_mode)
     tools = investigation_tools(run, checkpoints=enable_checkpoints)
     messages = [{"role": "user", "content": question}]
     policy = POLICY
+    if retrieval_mode == "unified":
+        policy = policy.replace(
+            "Choose\nlexical search for exact names, dates or wording, and semantic for meaning.\nKeep distinctive terms from the question when you write a lexical query.",
+            "Use retrieve_evidence for each focused question; it combines lexical, semantic and graph retrieval. Keep distinctive names, dates and terms in each query."
+        )
+        policy += (" The retrieval tool returns relevant original source passages with contextual text, title, "
+                   "format and publication date. Use the requested format when explicitly required. "
+                   "Follow newly discovered evidence with a focused query when needed. Inspect operative "
+                   "wording and revisions; publication date is not event date. Graph paths and assertions "
+                   "are candidates, not proof of causal links or shipments. Cite each premise separately.")
     if enable_enhanced_search:
         policy += (" Hybrid search combines lexical and semantic relevance and can constrain search to "
                    "an explicitly requested file format. Choose it when useful. Inspect source titles, "
@@ -407,7 +477,7 @@ async def investigate(
         policy += (" When useful, save an atomic cited candidate before continuing an investigation. "
                    "Withdraw a candidate if later evidence weakens it. Checkpoints are optional, "
                    "unverified and do not replace the final submit_report call.")
-    if graph is not None:
+    if graph is not None and retrieval_mode == "legacy":
         policy += (" Use relationship search when you need a path between known companies or sites. Each graph "
                    "edge is an extracted candidate. Agreement edges identify parties without assigning their roles. "
                    "Inspect each source. A path does not prove a shipment or causal link.")
@@ -453,7 +523,8 @@ async def investigate(
         "as_of": as_of.isoformat() if as_of else None, "model": model_name,
         "context_tokens": context_tokens,
         "graph_generation": graph.generation if graph is not None else None,
-        "reranker": MiniLMReranker.key if enable_reranker else None,
+        "reranker": MiniLMReranker.key if enable_reranker or retrieval_mode == "unified" else None,
+        "retrieval_mode": retrieval_mode,
         "strategy": strategy, "reason": reason, "report": run.report, "events": run.events,
         "checkpoints_enabled": enable_checkpoints,
         "enhanced_search_enabled": enable_enhanced_search,
