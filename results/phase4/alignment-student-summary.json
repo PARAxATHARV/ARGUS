@@ -1,0 +1,64 @@
+{
+  "source": "Student Mac terminal transcript; raw local artifact not independently accessed",
+  "implementation_commit": "6cd224038171e5103c20f639f55f8d9b44c4f3fea67ebe108c330f2a0a7614d0",
+  "tests": {
+    "passed": 39,
+    "seconds": 2.08
+  },
+  "snapshot": 32,
+  "run_id": "9d3d1243b3384c42ab72ed75444e828c",
+  "selected_pairs": 4,
+  "assessed_pairs": 4,
+  "valid_pairs": 0,
+  "invalid_axes_total": 13,
+  "pairs": [
+    {
+      "document": "ganfeng-bmw",
+      "raw": "contradiction",
+      "context": "neutral",
+      "invalid_axes": [
+        "geography",
+        "unit",
+        "modality"
+      ],
+      "status": "invalid_alignment_quotes"
+    },
+    {
+      "document": "minres-mt-marion",
+      "raw": "neutral",
+      "context": "entailment",
+      "invalid_axes": [
+        "proposition",
+        "geography",
+        "revision"
+      ],
+      "status": "invalid_alignment_quotes"
+    },
+    {
+      "document": "eu-batteries-amendment",
+      "raw": "contradiction",
+      "context": "contradiction",
+      "invalid_axes": [
+        "entity",
+        "period",
+        "modality"
+      ],
+      "status": "invalid_alignment_quotes"
+    },
+    {
+      "document": "lithium-usgs-2025",
+      "raw": "contradiction",
+      "context": "contradiction",
+      "invalid_axes": [
+        "entity",
+        "period",
+        "geography",
+        "modality"
+      ],
+      "status": "invalid_alignment_quotes"
+    }
+  ],
+  "publication": "all withheld",
+  "analysis": "Ellipses, copied evidence into claim field, missing quotes, and apparent event/publication date mismatch. Quotation validity does not establish semantic correctness.",
+  "decision": "Preserve free-quote baseline and compare indexed source-segment selection; all outputs remain provisional."
+}

@@ -169,6 +169,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--model", default="qwen3.5:4b")
     parser.add_argument("--max-pairs", type=int, default=12)
+    parser.add_argument("--indexed-spans", action="store_true", help="Select source segment IDs instead of generating quotations")
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("Choose a new alignment output path")
@@ -178,13 +179,20 @@ def main():
     artifact = next((x for x in local_ollama("/api/tags")["models"] if x["name"] == args.model), None)
     if artifact is None:
         raise ValueError("Required local alignment model is missing")
+    prompt = PROMPT
+    schema = Alignment
+    assessor = assess_pairs
+    if args.indexed_spans:
+        from argus.indexed_alignment import INDEXED_PROMPT, IndexedAlignment, assess_indexed_pairs
+        prompt, schema, assessor = INDEXED_PROMPT, IndexedAlignment, assess_indexed_pairs
     model = local_model(args.model, 45, num_ctx=6144, num_predict=1800,
-                        format=Alignment.model_json_schema())
-    records = asyncio.run(assess_pairs(pairs, model, max_pairs=args.max_pairs))
+                        format=schema.model_json_schema())
+    records = asyncio.run(assessor(pairs, model, max_pairs=args.max_pairs))
     payload = {"schema": "argus-alignment-v1", "run_id": draft["run_id"], "snapshot": draft["snapshot"],
                "as_of": draft.get("as_of"), "trace_sha256": sha,
                "comparison_sha256": comparison["comparison_sha256"],
-               "model": args.model, "model_digest": artifact["digest"], "prompt_sha256": digest(PROMPT),
+               "model": args.model, "model_digest": artifact["digest"], "prompt_sha256": digest(prompt),
+               "selection_mode": "indexed_segments_v1" if args.indexed_spans else "free_quote_v1",
                "status": "alignment_diagnostic_not_verified_report",
                "selected_pairs": len(pairs), "assessed_pairs": len(records),
                "unprocessed_pairs": len(pairs) - len(records), "records": records,
@@ -199,7 +207,8 @@ def main():
             "passage_only": r["passage_only"], "contextual": r["contextual"], "status": r["status"],
             "different_axes": r.get("different_axes", []), "unresolved_axes": r.get("unresolved_axes", []),
             "invalid_axes": r.get("invalid_axes", []), "alignment": r.get("alignment"),
-            "error_type": r.get("error_type"), "publication_status": r["publication_status"],
+            "error_type": r.get("error_type"), "segment_selection": r.get("segment_selection"),
+            "publication_status": r["publication_status"],
         } for r in records]}, ensure_ascii=False, indent=2))
     return 0
 

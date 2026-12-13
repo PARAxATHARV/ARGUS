@@ -47,3 +47,5 @@ Student supplied full graph execution and search results. ChatGPT recorded actua
 Student supplied 34 passing tests, the generation 4 Fenix result and real NLI ledger output. ChatGPT recorded both neutral labels, corrected the earlier graph-regression interpretation, and authored a contextual NLI and independent candidate retrieval diagnostic with two fictional tests. No new tests or NLI predictions executed by ChatGPT; no claim promoted, independent review pending.
 
 Student supplied 36 passing tests and contextual NLI output. ChatGPT recorded actual predictions and authored a bounded local structured alignment diagnostic, quote integrity checks and three fictional tests. No new tests or local alignment calls were executed by ChatGPT; no claim promoted, independent review pending.
+
+Student supplied 39 passing tests and four invalid real alignment outputs. ChatGPT recorded the failure and authored an optional indexed segment-selection variant and three fictional tests, preserving baseline and fail-closed routing. No new tests or live model calls executed by ChatGPT; no claim promoted.

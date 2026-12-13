@@ -158,3 +158,7 @@ Added a local diagnostic comparing the same claim against text, canonical public
 ## Phase 4 contextual NLI — student execution recorded
 
 36 tests passed in 1.95 s. Two claims and 14 additional windows assessed in 2.349 s. Agreement remained neutral across variants; ownership changed from neutral to entailment in all three contextual variants. Three raw contradiction candidates, two persist with metadata; exact opposing excerpts not independently reviewed. Both claims withheld. See [measurements](results/phase4/context-verification-student-summary.json). Added bounded structured contextual alignment with quote checks, pair selection and explicit failure status; no publication. Three fictional tests not run by assistant. Next execute regression and alignment probe; contextual arithmetic, reviewed validation and publication gate remain open.
+
+## Phase 4 alignment probe — student result and indexed variant
+
+39 tests passed in 2.08 s. Four real pairs assessed, all invalid_alignment_quotes, 13 invalid axes. No claims published. See [measurements](results/phase4/alignment-student-summary.json). Added optional indexed segment selection using exact deterministic slices and side-specific IDs, preserving the free-quote baseline and withholding all claims. Valid segments do not guarantee semantic alignment; coarse granularity and model reasoning remain limitations. Three fictional tests authored, not run by assistant. Next run matched variant and review semantic validity; contextual arithmetic, trusted publication and fine-tuning remain open.

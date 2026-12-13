@@ -39,3 +39,17 @@ trusted state. All results remain withheld even with aligned labels.
 Three new fictional tests are authored, not executed by the assistant.
 Independent reference annotations, normalized numeric/date comparisons,
 multi-premise support and the trusted publication gate remain pending.
+
+## Student free-quote alignment result and indexed comparison
+
+39 tests passed in 2.08 s. All four real pairs failed quote checks (13 invalid axes); no claim promoted. See [measurements](../results/phase4/alignment-student-summary.json). The model generated ellipses, missing or misplaced quotations, and confused publication and event dates. Do not weaken the gate. The optional indexed mode asks the same local model for IDs of deterministic exact text segments instead of copying text. Python resolves IDs on the appropriate side, preserves offsets, rejects unknown or missing IDs for same/different, and requires empty IDs for unknown/not_applicable. Existing NLI signals and routing remain unchanged. The granularity of a segment may be too coarse to establish a specific qualifier; valid IDs prove provenance only, not meaning. This is a development ablation with changed representation and prompt, not isolated causal evidence or independent evaluation. All outputs remain withheld.
+
+```bash
+uv run --offline --frozen --group ann --group ui python -m argus.alignment \
+  --trace artifacts/investigations/investigation-9d3d1243b3384c42ab72ed75444e828c.jsonl \
+  --comparison artifacts/claim-ledgers/mt-marion-context-01.json \
+  --indexed-spans \
+  --output artifacts/claim-ledgers/mt-marion-alignment-indexed-01.json
+```
+
+Compare validity and semantic suitability of each selected segment with the prior free-quote output. Do not claim improved accuracy merely because IDs resolve. Three fictional tests authored, not executed by the assistant. Keep the raw local output out of GitHub.
