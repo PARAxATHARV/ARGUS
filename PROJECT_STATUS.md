@@ -162,3 +162,7 @@ Added a local diagnostic comparing the same claim against text, canonical public
 ## Phase 4 alignment probe — student result and indexed variant
 
 39 tests passed in 2.08 s. Four real pairs assessed, all invalid_alignment_quotes, 13 invalid axes. No claims published. See [measurements](results/phase4/alignment-student-summary.json). Added optional indexed segment selection using exact deterministic slices and side-specific IDs, preserving the free-quote baseline and withholding all claims. Valid segments do not guarantee semantic alignment; coarse granularity and model reasoning remain limitations. Three fictional tests authored, not run by assistant. Next run matched variant and review semantic validity; contextual arithmetic, trusted publication and fine-tuning remain open.
+
+## Phase 4 model capability comparison — student-directed priority
+
+Student challenged compensating for 4B failures by changing output representation. Preserve original free-quote alignment, retain indexed mode only as ablation. Added matched 4B/9B benchmark on real pairs and 12 fictional development stress cases with separate format and relation scores, model digests, latency and residency snapshots. Real semantic review remains pending; fictional labels AI-authored, not independent gold. No model selection or publication. Two new tests not executed by assistant. Next run both models, independently assess semantic quality, then compare investigation and relation extraction; genuine transformer fine-tuning remains mandatory. See [protocol](docs/phase4-model-capability.md).

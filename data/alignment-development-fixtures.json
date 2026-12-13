@@ -1,0 +1,135 @@
+{
+  "schema": "argus-alignment-development-fixtures-v1",
+  "status": "AI-authored fictional development expectations; not independently reviewed or frozen gold",
+  "cases": [
+    {
+      "id": "same-period-opposite-values",
+      "claim": "Mine A reported production of 8 tonnes in 2024.",
+      "premise": "Mine A reported production of 5 tonnes in 2024.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "same",
+        "period": "same",
+        "unit": "same",
+        "modality": "same"
+      }
+    },
+    {
+      "id": "different-period",
+      "claim": "Mine A reported production of 8 tonnes in 2024.",
+      "premise": "Mine A reported production of 5 tonnes in 2025.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "same",
+        "period": "different",
+        "unit": "same"
+      }
+    },
+    {
+      "id": "different-geography",
+      "claim": "Example Motors reported European deliveries of 80,000 vehicles in 2024.",
+      "premise": "Example Motors reported worldwide deliveries of 100,000 vehicles in 2024.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "same",
+        "period": "same",
+        "geography": "different"
+      }
+    },
+    {
+      "id": "different-metric",
+      "claim": "Mine A reported production of 8 tonnes of graphite in 2024.",
+      "premise": "Mine A reported sales of 5 tonnes of graphite in 2024.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "different",
+        "period": "same",
+        "unit": "same"
+      }
+    },
+    {
+      "id": "different-denominator",
+      "claim": "Mine A reported emissions of 2 kg CO2 per kg of product in 2024.",
+      "premise": "Mine A reported total emissions of 5 kg CO2 in 2024.",
+      "expected_axes": {
+        "entity": "same",
+        "period": "same",
+        "unit": "different"
+      }
+    },
+    {
+      "id": "different-entity",
+      "claim": "North Mine reported production of 8 tonnes of graphite in 2024.",
+      "premise": "South Mine reported production of 5 tonnes of graphite in 2024.",
+      "expected_axes": {
+        "entity": "different",
+        "proposition": "same",
+        "period": "same",
+        "unit": "same"
+      }
+    },
+    {
+      "id": "planned-versus-completed",
+      "claim": "Example Motors reported completion of Plant A in 2024.",
+      "premise": "Example Motors planned to complete Plant A in 2024.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "same",
+        "period": "same",
+        "modality": "different"
+      }
+    },
+    {
+      "id": "revision",
+      "claim": "The original 2024 report by Mine A gives production as 8 tonnes.",
+      "premise": "The corrected 2024 report by Mine A gives production as 5 tonnes.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "same",
+        "period": "same",
+        "unit": "same",
+        "revision": "different"
+      }
+    },
+    {
+      "id": "missing-origin",
+      "claim": "Example Motors signed an agreement with Example Metals for Canadian graphite.",
+      "premise": "Example Motors signed an agreement with Example Metals for graphite; the origin is unspecified.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "same",
+        "geography": "unknown"
+      }
+    },
+    {
+      "id": "publication-is-not-event",
+      "claim": "Mine A commenced production in July 2024.",
+      "premise": "Source publication date (not necessarily the event date): 2024-07-12\nSource text:\nMine A commenced production, but the start date was not disclosed.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "same",
+        "period": "unknown"
+      }
+    },
+    {
+      "id": "publication-qualifier",
+      "claim": "In its July 2024 update Mine A reported production of 8 tonnes.",
+      "premise": "Source publication date (not necessarily the event date): 2024-07-12\nSource text:\nMine A reported production of 8 tonnes.",
+      "expected_axes": {
+        "entity": "same",
+        "proposition": "same",
+        "period": "same",
+        "unit": "same"
+      }
+    },
+    {
+      "id": "no-relevant-entity",
+      "claim": "Mine A is jointly owned by Example Metals and Example Minerals.",
+      "premise": "The general regulation specifies documentation requirements and does not identify any mine or owner.",
+      "expected_axes": {
+        "entity": "unknown",
+        "proposition": "different"
+      }
+    }
+  ]
+}

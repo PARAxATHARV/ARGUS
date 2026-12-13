@@ -49,3 +49,5 @@ Student supplied 34 passing tests, the generation 4 Fenix result and real NLI le
 Student supplied 36 passing tests and contextual NLI output. ChatGPT recorded actual predictions and authored a bounded local structured alignment diagnostic, quote integrity checks and three fictional tests. No new tests or local alignment calls were executed by ChatGPT; no claim promoted, independent review pending.
 
 Student supplied 39 passing tests and four invalid real alignment outputs. ChatGPT recorded the failure and authored an optional indexed segment-selection variant and three fictional tests, preserving baseline and fail-closed routing. No new tests or live model calls executed by ChatGPT; no claim promoted.
+
+Student explicitly challenged workaround-driven development and requested a larger reasoning model and genuine system improvement. ChatGPT authored a matched 4B/9B capability benchmark, 12 fictional stress cases with provisional axis expectations, two tests and an experiment protocol. No new tests, live inference, independent annotations or model selection were performed by ChatGPT.

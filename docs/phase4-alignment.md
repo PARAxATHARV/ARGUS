@@ -53,3 +53,5 @@ uv run --offline --frozen --group ann --group ui python -m argus.alignment \
 ```
 
 Compare validity and semantic suitability of each selected segment with the prior free-quote output. Do not claim improved accuracy merely because IDs resolve. Three fictional tests authored, not executed by the assistant. Keep the raw local output out of GitHub.
+
+Student-directed change: prioritize the matched [4B/9B capability benchmark](phase4-model-capability.md) on the original free-quote task before selecting the indexed variant. Valid output is not semantic accuracy. No production default change.
