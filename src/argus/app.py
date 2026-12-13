@@ -30,7 +30,9 @@ if submitted:
 if result := st.session_state.get("investigation"):
     st.subheader("Investigation")
     st.text(result["question"])
-    st.caption(f"Corpus snapshot {result['snapshot']} · {result['model']}")
+    generation = result.get("graph_generation")
+    graph_label = f" · Graph generation {generation}" if generation is not None else ""
+    st.caption(f"Corpus snapshot {result['snapshot']} · {result['model']}{graph_label}")
     if report := result["report"]:
         st.warning("Unverified draft. Review each claim against its source passage.")
         if report["findings"] and st.button("Check claims locally"):

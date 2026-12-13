@@ -313,6 +313,65 @@ def test_hand_calculated_bm25():
     assert bm25(0, 0, 0, 0, 0) == 0
 
 
+def test_graph_paths_retain_direction_sources_and_snapshot_constraints(tmp_path):
+    from argus.relation_extraction import Relation, candidates, ground_relation
+    from argus.relationships import RelationshipIndex, alias_index, publish_graph
+
+    files = {
+        "deal": "<main><p>Graphite Works signed a supply agreement with Motor Group in 2024.</p></main>",
+        "site": ("<main><p>GW jointly owns Valley Mine with Ridge Metals. "
+                 "Valley Mine is located 40 kilometres south-west of Ridge Town.</p></main>"),
+        "change": "<main><p>GW does not own Valley Mine.</p></main>",
+    }
+    path = tmp_path / "corpus.sqlite3"
+    corpus = Corpus(path)
+    for i, (name, html) in enumerate(files.items(), start=1):
+        source = tmp_path / f"{name}.html"
+        source.write_text(html, encoding="utf-8")
+        corpus.ingest(entry(source, split="development", publication_date=date(2024, i, 1)), FixtureEncoder())
+    aliases = [
+        {"entity": "Graphite Works", "aliases": ["GW", "Shared"]},
+        {"entity": "Ridge Metals", "aliases": ["Shared"]},
+    ]
+    metadata = {"aliases": aliases}
+    windows = {item["document_id"]: item for item in candidates(corpus, 3, list(files), 1)}
+
+    def ground(doc, subject, predicate, object_, time_text=""):
+        return ground_relation(windows[doc], Relation(subject=subject, predicate=predicate, object=object_,
+                               time_text=time_text), alias_index(aliases))
+
+    deal = ground("deal", "Graphite Works", "supply_agreement", "Motor Group", time_text="2024")
+    assert ground("deal", "Motor Group", "supply_agreement", "Graphite Works", time_text="2024") == deal
+    assert ground("deal", "Graphite Works", "supply_agreement", "Motor Group", time_text="2025")["time_text"] == ""
+    assert ground("site", "Unnamed Supplier", "owns", "Valley Mine") is None
+    assert ground("site", "Valley Mine", "located_in", "Ridge Town") is None
+    owned = ground("site", "GW", "owns", "Valley Mine")
+    partner = ground("site", "Ridge Metals", "owns", "Valley Mine")
+    negated = ground("change", "GW", "owns", "Valley Mine")
+    first = publish_graph(corpus, 3, "first", metadata, [deal, owned, partner, negated], [])
+    publish_graph(corpus, 3, "second", metadata, [deal], [])
+    reader = Corpus(path, read_only=True)
+    graph = RelationshipIndex.open(reader, 3, first)
+    assert graph.search("Shared")["status"] == "ambiguous_entity"
+    assert graph.search("Motor Group", target="Ridge Metals", depth=3, as_of=date(2024, 1, 31))["status"] == "unknown_entity"
+    assert RelationshipIndex.open(reader, 3).search("Motor Group", target="Ridge Metals")["status"] == "unknown_entity"
+    answer = graph.search("Motor Group", target="Ridge Metals", depth=3)
+    assert answer["paths"][0]["entities"] == ["Motor Group", "Graphite Works", "Valley Mine", "Ridge Metals"]
+    assert {path["steps"][1]["assertion"]["polarity"] for path in answer["paths"]} == {"affirmed", "negated"}
+    assert [step["forward"] for step in answer["paths"][0]["steps"]] == [None, True, False]
+    run = InvestigationRun(reader, 3, graph=graph)
+    graph_hit = asyncio.run(run.search_relationships("Motor Group", "Ridge Metals"))
+    for ref, citation in run.evidence.items():
+        source_text = reader.inspect(citation["evidence_id"])["text"]
+        assert citation["text"] == source_text[citation["span_start"]:citation["span_end"]]
+        assert ref in graph_hit["evidence"]
+    source.write_text("<main><p>New details on the mine.</p></main>", encoding="utf-8")
+    corpus.ingest(entry(source, split="development", publication_date=date(2024, 4, 1)), FixtureEncoder())
+    assert reader.research_snapshot(None) == 4
+    assert RelationshipIndex.open(reader, 4) is None
+    assert graph.search("Motor Group", target="Ridge Metals", depth=3) == answer
+
+
 def test_manifest_paths_and_topic_baseline(tmp_path):
     records = []
     for number, (split, topic, text) in enumerate((

@@ -184,6 +184,7 @@ def run_investigation(args: argparse.Namespace) -> int:
         model_cache=args.model_cache, limits=Limits(**config["limits"]),
         strategy=args.strategy, subquestions=tuple(args.subquestion),
         context_tokens=config.get("context_tokens", CONTEXT_TOKENS),
+        graph_generation=args.graph_generation, use_graph=not args.no_graph,
     ))
     result["model_digest"] = artifact["digest"]
     trace = write_trace(result, args.trace_dir)
@@ -217,6 +218,63 @@ def run_verifier(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_relationships(args: argparse.Namespace) -> int:
+    from argus.corpus import Corpus
+    from argus.ner import MODEL_ID, MODEL_REVISION, DistilBertNER
+    from argus.relation_extraction import extract_graph, load_aliases
+    from argus.relationships import RelationshipIndex
+
+    if args.command == "prepare-ner":
+        DistilBertNER(args.model_cache, prepare=True)
+        print(json.dumps({"model": MODEL_ID, "revision": MODEL_REVISION}))
+        return 0
+    reader = Corpus(args.db, read_only=True)
+    snapshot = reader.research_snapshot(args.snapshot)
+    if args.command in {"graph-search", "graph-mentions"}:
+        graph = RelationshipIndex.open(reader, snapshot, args.generation)
+        if graph is None:
+            raise ValueError(f"No relationship index for snapshot {snapshot}. Run argus graph-build first.")
+        if args.command == "graph-mentions":
+            output = {"document_id": args.document, "snapshot": snapshot, "generation": graph.generation,
+                      "mentions": graph.mentions(args.document, args.as_of)}
+        else:
+            output = graph.search(args.seed, target=args.target, depth=args.depth, limit=args.limit, as_of=args.as_of)
+    else:
+        artifact = next((item for item in local_ollama("/api/tags")["models"] if item["name"] == args.model), None)
+        if artifact is None:
+            raise ValueError(f"Required local model {args.model} is missing from Ollama.")
+        output = asyncio.run(extract_graph(
+            Corpus(args.db), snapshot, args.document, args.windows_per_document,
+            load_aliases(args.aliases), args.model_cache, args.model, artifact["digest"],
+        ))
+    print(json.dumps(output, ensure_ascii=False, indent=2))
+    return 0
+
+
+def relationship_commands(commands):
+    prepare = commands.add_parser("prepare-ner", help="Download the pinned local NER checkpoint")
+    build = commands.add_parser("graph-build", help="Index candidate relationships and NER mentions")
+    search = commands.add_parser("graph-search", help="Retrieve source-backed paths from a pinned graph")
+    mentions = commands.add_parser("graph-mentions", help="Inspect stored NER mentions for a source document")
+    for command in (build, search, mentions):
+        command.add_argument("--db", type=Path, default=Path("artifacts/bmw-development/corpus.sqlite3"))
+        command.add_argument("--snapshot", type=int)
+    for command in (prepare, build):
+        command.add_argument("--model-cache", type=Path, default=Path("artifacts/models"))
+    build.add_argument("--model", choices=("qwen3.5:2b", "qwen3.5:4b", "qwen3.5:9b"), default="qwen3.5:4b")
+    build.add_argument("--aliases", type=Path, default=Path("data/development-entity-aliases.json"))
+    build.add_argument("--document", action="append", required=True, help="Specify each selected corpus document ID")
+    build.add_argument("--windows-per-document", type=int, default=2)
+    search.add_argument("--seed", required=True, help="An exact entity or reviewed alias")
+    search.add_argument("--target", help="Optional exact target entity or alias")
+    search.add_argument("--depth", type=int, default=2)
+    search.add_argument("--limit", type=int, default=5)
+    mentions.add_argument("--document", required=True, help="Corpus document ID")
+    for command in (search, mentions):
+        command.add_argument("--as-of", type=date.fromisoformat)
+        command.add_argument("--generation", type=int, help="Select a previous relationship index at the chosen snapshot")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="argus")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -228,6 +286,7 @@ def main() -> int:
     phase.add_argument("--trace-dir", type=Path, default=Path("artifacts/phase0"))
     phase.add_argument("--probe-format", action="store_true")
     corpus_commands(commands)
+    relationship_commands(commands)
     query = commands.add_parser("query", help="Run a bounded local investigation and return an unverified draft")
     query.add_argument("--question", required=True)
     query.add_argument("--db", type=Path, default=Path("artifacts/bmw-development/corpus.sqlite3"))
@@ -239,6 +298,9 @@ def main() -> int:
     query.add_argument("--trace-dir", type=Path, default=Path("artifacts/investigations"))
     query.add_argument("--strategy", choices=("agent", "single-pass", "fixed"), default="agent")
     query.add_argument("--subquestion", action="append", default=[], help="Predefine a fixed retrieval query")
+    graph_options = query.add_mutually_exclusive_group()
+    graph_options.add_argument("--graph-generation", type=int, help="Pin a relationship index for the corpus snapshot")
+    graph_options.add_argument("--no-graph", action="store_true", help="Run the investigator with lexical and dense tools")
     prepare_verifier = commands.add_parser("prepare-verifier", help="Download the pinned local NLI checkpoint")
     check_draft = commands.add_parser("check-draft", help="Run provisional NLI on claims in an existing trace")
     for command in (prepare_verifier, check_draft):
@@ -255,6 +317,8 @@ def main() -> int:
             return run_investigation(args)
         if args.command in {"prepare-verifier", "check-draft"}:
             return run_verifier(args)
+        if args.command in {"prepare-ner", "graph-build", "graph-search", "graph-mentions"}:
+            return run_relationships(args)
         return run_corpus(args)
     except (URLError, OSError, ValueError, KeyError, sqlite3.Error) as exc:
         print(f"ARGUS {args.command}: {exc}", file=sys.stderr)

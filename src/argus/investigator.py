@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapte
 from argus.agent import DEFAULT_MODEL, BoundedRun, Limits, RunStop, build_bounded_agent, local_model, run_bounded_agent
 from argus.corpus import Corpus
 from argus.embeddings import MiniLM
+from argus.relationships import RelationshipIndex
 
 DATABASE = Path("artifacts/bmw-development/corpus.sqlite3")
 MODEL_CACHE = Path("artifacts/models")
@@ -66,6 +67,7 @@ class InvestigationRun(BoundedRun):
     corpus: Corpus
     snapshot: int
     as_of: date | None = None
+    graph: RelationshipIndex | None = None
     model_cache: Path = MODEL_CACHE
     run_id: str = field(default_factory=lambda: uuid4().hex)
     evidence: dict[str, dict] = field(default_factory=dict)
@@ -87,9 +89,7 @@ class InvestigationRun(BoundedRun):
         self.check_open()
         hits = []
         for hit in result["hits"]:
-            key = hit["chunk_id"]
-            reference = self.references.setdefault(key, f"E{len(self.references) + 1}")
-            self.evidence.setdefault(reference, hit)
+            reference = self.register_evidence(hit)
             hits.append({"reference": reference, **{k: hit[k] for k in (
                 "evidence_id", "rank", "document_id", "publication_date", "source_url", "anchor", "text",
             )}})
@@ -98,6 +98,38 @@ class InvestigationRun(BoundedRun):
             "document_id": hit["document_id"], "rank": hit["rank"],
         } for hit in hits])
         return {"status": "found" if hits else "no_matches", "snapshot": self.snapshot, "hits": hits}
+
+    def register_evidence(self, hit: dict) -> str:
+        reference = self.references.setdefault(hit["chunk_id"], f"E{len(self.references) + 1}")
+        self.evidence.setdefault(reference, hit)
+        return reference
+
+    async def search_relationships(self, seed: str, target: str | None) -> dict:
+        self.check_open()
+        if self.graph is None:
+            return {"status": "graph_unavailable"}
+        result = await asyncio.to_thread(self.graph.search, seed, target=target, depth=3, limit=2, as_of=self.as_of)
+        self.check_open()
+        evidence = {}
+        paths = []
+        for rank, path in enumerate(result.pop("paths"), 1):
+            steps = []
+            for step in path["steps"]:
+                assertion = step["assertion"]
+                citation = {**assertion["source"], "rank": rank}
+                reference = self.register_evidence(citation)
+                evidence[reference] = {k: citation[k] for k in (
+                    "evidence_id", "document_id", "publication_date", "source_url", "anchor", "text",
+                )}
+                steps.append({"reference": reference, "forward": step["forward"], **{
+                    k: assertion[k] for k in ("assertion_id", "subject", "predicate", "object",
+                                              "polarity", "modality", "time_text")
+                }})
+            paths.append({"entities": path["entities"], "steps": steps})
+        self.record("graph_search", seed=seed, target=target, generation=self.graph.generation,
+                    status=result["status"], paths=[[s["assertion_id"] for s in path["steps"]] for path in paths],
+                    references=list(evidence))
+        return {**result, "paths": paths, "evidence": evidence}
 
     def retrieve(self, strategy, query, top_k):
         return self.corpus.retrieve(
@@ -188,12 +220,19 @@ def investigation_tools(run: InvestigationRun):
         """Read a retrieved passage with surrounding source text. Pass a reference such as E1."""
         return await run.read(reference)
 
+    @tool
+    async def search_relationships(seed: SearchText, target: SearchText | None = None) -> dict:
+        """Find candidate relationship paths from an exact company or site name to an optional target name."""
+        return await run.search_relationships(seed, target)
+
     @tool(args_schema=DraftInput)
     async def submit_report(findings: list[Finding], gaps: list[Gap]) -> dict:
         """Submit the draft. Pass findings with claim and references fields, and list unresolved questions in gaps."""
         return run.submit(DraftInput(findings=findings, gaps=gaps))
 
     tools = [search_lexical, search_semantic, read_evidence, submit_report]
+    if run.graph is not None:
+        tools.append(search_relationships)
     for item in tools:
         item.handle_validation_error = explain_validation_error
     return tools
@@ -210,6 +249,7 @@ async def investigate(
     model_name: str = DEFAULT_MODEL, model_cache: Path = MODEL_CACHE, limits: Limits = Limits(),
     strategy: Literal["agent", "single-pass", "fixed"] = "agent", subquestions: tuple[str, ...] = (),
     context_tokens: int = CONTEXT_TOKENS,
+    graph_generation: int | None = None, use_graph: bool = True,
 ) -> dict:
     question = question.strip()
     if not 1 <= len(question) <= 1200:
@@ -225,10 +265,17 @@ async def investigate(
     corpus = Corpus(db, read_only=True)
     pinned_snapshot = corpus.research_snapshot(snapshot)
     model = local_model(model_name, limits.seconds, num_ctx=context_tokens)
-    run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, model_cache=model_cache, limits=limits)
+    graph = RelationshipIndex.open(corpus, pinned_snapshot, graph_generation) if use_graph and strategy == "agent" else None
+    if graph_generation is not None and graph is None:
+        raise ValueError(f"Graph generation {graph_generation} is unavailable for snapshot {pinned_snapshot}.")
+    run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, graph=graph, model_cache=model_cache, limits=limits)
     tools = investigation_tools(run)
     messages = [{"role": "user", "content": question}]
     policy = POLICY
+    if graph is not None:
+        policy += (" Use relationship search when you need a path between known companies or sites. Each graph "
+                   "edge is an extracted candidate. Agreement edges identify parties without assigning their roles. "
+                   "Inspect each source. A path does not prove a shipment or causal link.")
     reason = None
     if strategy != "agent":
         requests = [(question, 4)] if strategy == "single-pass" else [(item, 2) for item in subquestions]
@@ -267,6 +314,7 @@ async def investigate(
         "run_id": run.run_id, "question": question, "snapshot": pinned_snapshot,
         "as_of": as_of.isoformat() if as_of else None, "model": model_name,
         "context_tokens": context_tokens,
+        "graph_generation": graph.generation if graph is not None else None,
         "strategy": strategy, "reason": reason, "report": run.report, "events": run.events,
     }
 

@@ -1,0 +1,32 @@
+[
+  {
+    "entity": "BMW Group",
+    "aliases": ["BMW", "BMW of Germany"],
+    "sources": ["https://www.ganfenglithium.com/new_detail_en/id/15.html", "https://newsroom.bmwgroup.com/global/securing-raw-material-supplies-for-battery-cells-bmw-group-signs-supply-contract-with-ganfeng-for-sustainable-lithium-from-mines-in-australia/"]
+  },
+  {
+    "entity": "Livent",
+    "aliases": ["Livent Corporation"],
+    "sources": ["https://www.sec.gov/Archives/edgar/data/1742924/000174292421000008/liventex99112312020.htm"]
+  },
+  {
+    "entity": "Fenix Lithium Mine",
+    "aliases": ["Fenix", "Livent Fenix Lithium Mine"],
+    "sources": ["https://responsiblemining.net/2022/10/28/onsite-audit-for-livent-fenix-lithium-mine-coming-soon/"]
+  },
+  {
+    "entity": "Ganfeng Lithium",
+    "aliases": ["Ganfeng Lithium Industry", "Ganfeng Lithium Co., Ltd.", "Jiangxi Ganfeng Lithium", "Jiangxi Ganfeng Lithium Co."],
+    "sources": ["https://www.ganfenglithium.com/new_detail_en/id/15.html", "https://www.ganfenglithium.com/about1_en.html", "https://www.mineralresources.com.au/news/stories/mt-marion-breaks-new-ground/"]
+  },
+  {
+    "entity": "Mineral Resources",
+    "aliases": ["MinRes"],
+    "sources": ["https://www.mineralresources.com.au/news/stories/mt-marion-breaks-new-ground/"]
+  },
+  {
+    "entity": "Mt Marion",
+    "aliases": ["Mount Marion", "Mt Marion lithium operation"],
+    "sources": ["https://www.mineralresources.com.au/our-business/lithium/mt-marion/", "https://www.mineralresources.com.au/news/stories/mt-marion-breaks-new-ground/"]
+  }
+]

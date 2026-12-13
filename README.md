@@ -25,4 +25,8 @@ Follow the [BMW development corpus instructions](docs/bmw-development-corpus.md)
 
 Use `uv run --offline --frozen argus query --question 'What lithium products did Livent agree to supply BMW?'` after preparing the BMW corpus and local Ollama. The investigator returns a cited, unverified draft. See the [Phase 2 guide](docs/phase2-investigator.md) for a dependent example, the fixed and single-pass baselines, and the optional Streamlit source inspector.
 
+## Build the Phase 3 relationship index
+
+The [relationship retrieval guide](docs/phase3-relationships.md) shows how to index entity mentions and candidate relationships, inspect graph paths with exact source excerpts, and let the investigator choose graph search.
+
 Use `git pull --ff-only` from the ARGUS checkout to get the latest published changes on `main`.
