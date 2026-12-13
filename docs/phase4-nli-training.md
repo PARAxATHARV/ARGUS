@@ -1,5 +1,7 @@
 # Domain NLI fine-tuning: implementation and annotation protocol
 
+This page records the original BMW annotation and feasibility experiment. For the measured fine-tuning runs on released labels, use the [published-label training guide](decisions/007-published-label-classifiers.md).
+
 The four-configuration investigation experiment did not establish superiority
 of 9B or hybrid retrieval. Enhanced 4B cited 5/8 complete sets, 68.75% mean
 coverage, but recorded zero successful hybrid searches; enhanced 9B cited

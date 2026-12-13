@@ -27,6 +27,7 @@ argus = "argus.cli:main"
 [dependency-groups]
 ann = ["chromadb==1.5.9"]
 dev = ["pytest>=8.4,<10"]
+training = ["pyarrow>=26,<27"]
 ui = ["streamlit>=1.50,<2"]
 
 [tool.setuptools.packages.find]

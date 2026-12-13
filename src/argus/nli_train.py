@@ -110,14 +110,12 @@ def experiment(groups, cache, output, *, epochs, batch_size, learning_rate, seed
         raise ValueError("MPS unavailable; use CPU explicitly")
     start = perf_counter()
     judge = DebertaNLI(cache)
-    check_lengths(judge, groups)
+    check_lengths(judge, {s: groups[s] for s in ("train", "dev")})
     judge.model.to(device)
     train = groups["train"]
     lexical = make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(max_iter=1000, random_state=seed))
     lexical.fit([lexical_features(r) for r in train], [r["label"] for r in train])
-    baseline = {s: metrics(groups[s], lexical.predict([lexical_features(r) for r in groups[s]]).tolist())
-                for s in ("dev", "test")}
-    pretrained = {s: evaluate(judge, groups[s], device, batch_size) for s in ("dev", "test")}
+    pretrained = {"dev": evaluate(judge, groups["dev"], device, batch_size)}
     # Full task-specific fine-tuning, not inference or a frozen-head probe.
     trainable = [(name, p) for name, p in judge.model.named_parameters() if p.requires_grad]
     encoder_name, encoder_parameter = next((name, p) for name, p in trainable if "encoder.layer" in name and p.ndim >= 2)
@@ -125,28 +123,41 @@ def experiment(groups, cache, output, *, epochs, batch_size, learning_rate, seed
     optimizer = torch.optim.AdamW((p for _, p in trainable), lr=learning_rate, weight_decay=0.01)
     rng = random.Random(seed)
     history = []
+    checkpoint = output / "checkpoint"
+    best_f1 = -1.
     for epoch in range(epochs):
         epoch_start = perf_counter()
         row = train_epoch(judge, train, optimizer, device, batch_size, rng)
         row.update(epoch=epoch + 1, elapsed_seconds=perf_counter() - epoch_start,
                    dev=evaluate(judge, groups["dev"], device, batch_size))
         history.append(row)
+        dev_f1 = row["dev"]["classification"]["macro avg"]["f1-score"]
+        if dev_f1 > best_f1:
+            best_f1, selected_epoch = dev_f1, epoch + 1
+            after = parameter_digest(encoder_parameter)
+            judge.model.save_pretrained(checkpoint, safe_serialization=True)
+            judge.tokenizer.save_pretrained(checkpoint)
         print(json.dumps({"epoch": row["epoch"], "steps": row["steps"], "loss": row["mean_batch_loss"],
                           "dev_macro_f1": row["dev"]["classification"]["macro avg"]["f1-score"]}), flush=True)
-    after = parameter_digest(encoder_parameter)
     if before == after:
         raise ValueError("Tracked encoder tensor did not change; fine-tuning not demonstrated")
-    tuned = {s: evaluate(judge, groups[s], device, batch_size) for s in ("dev", "test")}
-    del optimizer
-    checkpoint = output / "checkpoint"
-    judge.model.to("cpu")
-    judge.model.save_pretrained(checkpoint, safe_serialization=True)
-    judge.tokenizer.save_pretrained(checkpoint)
+    n_trainable = sum(p.numel() for _, p in trainable)
+    del optimizer, trainable, encoder_parameter
+    check_lengths(judge, {"test": groups["test"]})
+    judge.model = type(judge.model).from_pretrained(checkpoint, local_files_only=True,
+                                                   use_safetensors=True).to(device)
+    tuned = {"dev": history[selected_epoch - 1]["dev"], "test": evaluate(judge, groups["test"], device, batch_size)}
+    del judge
+    incumbent = DebertaNLI(cache)
+    incumbent.model.to(device)
+    pretrained["test"] = evaluate(incumbent, groups["test"], device, batch_size)
+    baseline = {s: metrics(groups[s], lexical.predict([lexical_features(r) for r in groups[s]]).tolist())
+                for s in ("dev", "test")}
     return {"status": "fictional_training_smoke_only" if smoke else "reviewed_domain_experiment",
             "model": MODEL_ID, "revision": MODEL_REVISION, "device": device,
             "torch_version": torch.__version__, "seed": seed, "threads": threads, "epochs": epochs,
             "batch_size": batch_size, "learning_rate": learning_rate,
-            "trainable_parameters": sum(p.numel() for _, p in trainable),
+            "trainable_parameters": n_trainable, "selected_epoch": selected_epoch,
             "encoder_tensor": encoder_name, "encoder_before_sha256": before, "encoder_after_sha256": after,
             "encoder_weights_changed": True, "optimizer_steps": sum(h["steps"] for h in history),
             "split_counts": {s: len(groups[s]) for s in SPLITS},
@@ -156,7 +167,7 @@ def experiment(groups, cache, output, *, epochs, batch_size, learning_rate, seed
             "checkpoint": str(checkpoint),
             "limitations": ["Smoke fixtures are fictional and cannot establish domain improvement.",
                             "Reviewed domain split excludes supervised source families, not all prior project exposure.",
-                            "One fixed training configuration; no automatic model selection or calibration.",
+                            "Epoch selected by validation macro F1 with earliest tie. Scores are uncalibrated.",
                             "Review metadata is a declared review record, not authentication.",
                             "No production verifier or publication policy changed."]}
 

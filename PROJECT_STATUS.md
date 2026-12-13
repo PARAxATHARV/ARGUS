@@ -1,5 +1,11 @@
 # Project status
 
+## Current model decision · 13 December 2026
+
+Published labels now supply the training, validation and test workflow. Both compact BERT encoders were fine-tuned locally. Climate paragraph detection scored .909 macro-F1 on 400 test examples. Three-way NLI scored .375 on 1,000 ANLI examples and called 306 unsupported examples entailed. The climate classifier is an optional source tag. The new NLI checkpoint remains experimental. Independently verified BMW question evaluation is still open.
+
+The audit reproduced the eight-trace retrieval/citation coverage gap, fixed lost graph qualifiers during retrieval fusion and aligned ordinary draft provenance checks with ledger checks. A live 4B query selected BM25 and graph, returned a complete candidate path and omitted a co-owner in its draft. The complete regression suite passed 73 tests. See [model audit, limitations and commands](docs/decisions/007-published-label-classifiers.md) and [measured results](results/phase4/published-label-classifiers.json). Earlier entries below preserve the implementation history.
+
 ## Phase 0 passed on the fictional fixture suite
 
 The [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) is the current design. The [Deep Agents decision](docs/decisions/001-local-deep-agents.md) records the runtime boundary. Phase 1 has a real-data retrieval pilot and the first connected BMW source family. Corpus expansion and independently reviewed evaluation remain pending.

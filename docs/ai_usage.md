@@ -1,5 +1,9 @@
 # AI-use declaration
 
+## Published-label experiments and code audit, 13 December 2026
+
+At the student’s request, Codex inspected the pushed Git history and exam brief, replayed eight real development traces, selected two publisher-labeled datasets and implemented the split preparation, training, metrics and optional inference paths. Codex ran both BERT experiments locally, compared baselines, verified checkpoint selection, and tested the graph qualifier and citation-provenance fixes. Training and evaluation consumed the publishers’ annotations. Codex also ran the regression suite and a live snapshot-32 investigation. The recorded omission of a joint owner is an inspection of one development example. The external benchmark scores and this inspection do not constitute independent BMW exam answers. See the [experiment and decision record](decisions/007-published-label-classifiers.md).
+
 ## 12 December 2026
 
 The student supplied the original BMW ARGUS master implementation playbook and requested that the repository follow it exactly. Codex restored it as the design source, reviewed the dependency APIs, drafted the Phase 0 runtime, fictional fixtures, skill definition, tests, and setup and decision records. Codex ran environment and validation commands on the workspace host. Measured results and open limitations are listed in [project status](../PROJECT_STATUS.md).

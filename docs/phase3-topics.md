@@ -1,5 +1,7 @@
 # Automatic document topic classification — exploratory pilot
 
+The four-label pilot is historical. The [published-label approach](decisions/007-published-label-classifiers.md) evaluates a narrower paragraph-level disclosure prediction.
+
 The existing TF-IDF/logistic regression baseline is extended to learned
 predictions over parsed text (not filenames, source IDs, or file extensions).
 The four proposed topics are policy, supplier, materials, operations. The

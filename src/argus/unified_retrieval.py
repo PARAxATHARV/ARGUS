@@ -160,8 +160,12 @@ def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
             continue
         selected.append(expanded)
     selected.sort(key=lambda hit: rank_by_id[hit["chunk_id"]])
-    hits = [{**hit, "rank": i} for i, hit in enumerate(selected, 1)]
-    graph_ids = {h["chunk_id"] for h in graph_hits}
+    # Fusion retains the first retriever's copy of each window. Restore the
+    # selected graph evidence even when a text retriever returned that window first.
+    relations = {h["chunk_id"]: h["graph_assertions"] for h in graph_hits}
+    hits = [{**hit, "rank": i, "graph_assertions": relations.get(hit["chunk_id"], [])}
+            for i, hit in enumerate(selected, 1)]
+    graph_ids = relations.keys()
     returned = {h["chunk_id"] for h in hits}
     info["returned_graph_hits"] = len(returned & graph_ids)
     # Paths are exposed only if every step has an actual returned citation.

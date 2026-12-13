@@ -254,6 +254,12 @@ def test_investigator_pins_read_only_evidence_and_attaches_only_seen_excerpts(tm
         check_claims({**result, "snapshot": 2}, reader, Judge())
     with pytest.raises(ValueError, match="Unknown evidence ID"):
         check_claims({**result, "as_of": "2025-12-31"}, reader, Judge())
+    citation = run.report["citations"]["E1"]
+    original_title = citation["title"]
+    citation["title"] = "Misattributed release"
+    with pytest.raises(ValueError, match="provenance"):
+        check_claims(result, reader, Judge())
+    citation["title"] = original_title
     run.report["citations"]["E1"]["text"] = "Altered citation."
     with pytest.raises(ValueError, match="differs from its stored source passage"):
         check_claims(result, reader, Judge())

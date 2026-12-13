@@ -121,7 +121,7 @@ def run_corpus(args: argparse.Namespace) -> int:
         return 0
     if args.command != "ingest" and not args.db.is_file():
         raise ValueError(f"Corpus database is missing: {args.db}. Run argus ingest first.")
-    corpus = Corpus(args.db)
+    corpus = Corpus(args.db, read_only=args.command != "ingest")
     if args.command == "ingest":
         entries = manifest_entries(args.manifest)
         encoder = MiniLM(args.model_cache)
@@ -133,7 +133,21 @@ def run_corpus(args: argparse.Namespace) -> int:
             print(json.dumps(corpus.ingest(entry, encoder, topic_classifier=classifier)), flush=True)
         return 0
     if args.command == "evidence":
-        print(json.dumps(corpus.inspect(args.id), indent=2))
+        passage = corpus.inspect(args.id)
+        if args.climate_span and not args.climate_run:
+            raise ValueError("--climate-span requires --climate-run")
+        if args.climate_run:
+            from argus.public_bert import PublicClassifier
+            start, end = args.climate_span or (0, len(passage["text"]))
+            if not 0 <= start < end <= len(passage["text"]):
+                raise ValueError("Climate classification offsets must select a nonempty source excerpt")
+            classifier = PublicClassifier(args.climate_run, "climate")
+            text = passage["text"][start:end]
+            length = len(classifier.tokenizer(text, truncation=False, verbose=False)["input_ids"])
+            passage["climate_detection"] = {"classifier": classifier.provenance, "span_start": start,
+                                            "span_end": end, "truncated": length > 512,
+                                            "label": classifier.predict(text)}
+        print(json.dumps(passage, indent=2))
         return 0
     strategies = (args.strategy,) if args.command == "retrieve" else args.strategies
     encoder = MiniLM(args.model_cache) if set(strategies) & {"dense", "rrf", "rerank"} else None
@@ -177,6 +191,9 @@ def corpus_commands(commands):
     evidence = commands.add_parser("evidence", help="Resolve a stable source evidence ID")
     evidence.add_argument("--id", required=True)
     evidence.add_argument("--db", type=Path, default=database)
+    evidence.add_argument("--climate-run", type=Path, help="Classify a source excerpt for climate-related content")
+    evidence.add_argument("--climate-span", nargs=2, type=int, metavar=("START", "END"),
+                          help="Select paragraph offsets within the stored span (default: entire span)")
 
     retrieve = commands.add_parser("retrieve", help="Return cited passages from one retrieval strategy")
     retrieve.add_argument("--strategy", choices=STRATEGIES, required=True)
@@ -254,13 +271,18 @@ def run_verifier(args: argparse.Namespace) -> int:
     if not prepare:
         draft = read_trace(args.trace)
         corpus = Corpus(args.db, read_only=True)
-    try:
-        judge = DebertaNLI(args.model_cache, prepare=prepare)
-    except OSError as exc:
-        if not prepare:
-            raise ValueError("The local NLI model could not load. Run argus prepare-verifier first.") from exc
-        raise
-    checkpoint = {"model": MODEL_ID, "revision": MODEL_REVISION}
+    if not prepare and args.bert_run:
+        from argus.public_bert import PublicClassifier
+        judge = PublicClassifier(args.bert_run, "anli")
+        checkpoint = judge.provenance
+    else:
+        try:
+            judge = DebertaNLI(args.model_cache, prepare=prepare)
+        except OSError as exc:
+            if not prepare:
+                raise ValueError("The local NLI model could not load. Run argus prepare-verifier first.") from exc
+            raise
+        checkpoint = {"model": MODEL_ID, "revision": MODEL_REVISION}
     if prepare:
         print(json.dumps(checkpoint))
         return 0
@@ -388,6 +410,7 @@ def main() -> int:
     for command in (prepare_verifier, check_draft):
         command.add_argument("--model-cache", type=Path, default=Path("artifacts/models"))
     check_draft.add_argument("--trace", type=Path, required=True)
+    check_draft.add_argument("--bert-run", type=Path, help="Assess the draft with a fitted public NLI checkpoint")
     check_draft.add_argument("--ledger-output", type=Path, help="Write a new provisional claim-assessment ledger")
     check_draft.add_argument("--db", type=Path, default=Path("artifacts/bmw-development/corpus.sqlite3"))
     args = parser.parse_args()

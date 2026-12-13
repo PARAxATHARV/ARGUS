@@ -229,6 +229,9 @@ ann = [
 dev = [
     { name = "pytest" },
 ]
+training = [
+    { name = "pyarrow" },
+]
 ui = [
     { name = "streamlit" },
 ]
@@ -251,6 +254,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 ann = [{ name = "chromadb", specifier = "==1.5.9" }]
 dev = [{ name = "pytest", specifier = ">=8.4,<10" }]
+training = [{ name = "pyarrow", specifier = ">=26,<27" }]
 ui = [{ name = "streamlit", specifier = ">=1.50,<2" }]
 
 [[package]]

@@ -4,6 +4,8 @@ ARGUS is a local NLP research project for investigating publicly documented supp
 
 The [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) governs the design. See [project status](PROJECT_STATUS.md) for completed and pending phase checks.
 
+For BERT fine-tuning, use the [published-label training guide and model audit](docs/decisions/007-published-label-classifiers.md). It covers existing expert-labeled disclosure data, three-way NLI, validation-only checkpoint selection, held-out results and commands for both checkpoints.
+
 ## Run the Phase 0 fixture
 
 Use Python 3.11, `uv`, and a running local Ollama process with `qwen3.5:4b` available. From the repository root:
@@ -31,7 +33,7 @@ The [relationship retrieval guide](docs/phase3-relationships.md) shows how to in
 
 The [retrieval comparison guide](docs/phase3-retrieval.md) covers lexical and dense fusion, optional local reranking and passage coverage checks.
 
-Use `git pull --ff-only` from the ARGUS checkout to get the latest published changes on `main`.
+The active development branch is `phase2/partial-checkpoints`. Run `git switch phase2/partial-checkpoints` and `git pull --ff-only` to use the audited implementation.
 
 ## Optional ANN development benchmark
 

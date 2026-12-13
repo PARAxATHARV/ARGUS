@@ -11,7 +11,7 @@ from time import perf_counter
 
 from argus.claim_ledger import build_ledger, digest, read_accepted_trace, write_ledger
 from argus.corpus import Corpus
-from argus.verifier import DebertaNLI, MODEL_ID, MODEL_REVISION
+from argus.verifier import DebertaNLI, MODEL_ID, MODEL_REVISION, source_for
 
 LABELS = {"entailment", "neutral", "contradiction", "input_too_long"}
 
@@ -31,22 +31,6 @@ def contextual_premise(citation, *, title=False, text=None):
         parts.append("Source title (reported by the source): " + citation["title"])
     parts.append("Source text:\n" + (citation["text"] if text is None else text))
     return "\n".join(parts)
-
-
-def source_for(corpus, citation, snapshot, as_of):
-    source = corpus.inspect(citation["evidence_id"], snapshot=snapshot, as_of=as_of)
-    start, end = citation["span_start"], citation["span_end"]
-    if (type(start) is not int or type(end) is not int or not 0 <= start < end <= len(source["text"])
-            or citation["text"] != source["text"][start:end]
-            or citation["sha256"] != source["sha256"]):
-        raise ValueError("Candidate differs from the pinned source")
-    for field in ("document_id", "anchor"):
-        if citation[field] != source[field]:
-            raise ValueError("Candidate provenance mismatch")
-    for field in ("publication_date", "title", "source_url"):
-        if citation[field] != source["metadata"][field]:
-            raise ValueError("Candidate metadata mismatch")
-    return source
 
 
 def passage_key(citation):

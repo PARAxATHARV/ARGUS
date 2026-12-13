@@ -55,6 +55,20 @@ def read_trace(path: Path) -> dict:
     return {**events[0], "report": events[-1]["report"]}
 
 
+def source_for(corpus, citation, snapshot, as_of):
+    source = corpus.inspect(citation["evidence_id"], snapshot=snapshot, as_of=as_of)
+    start, end = citation["span_start"], citation["span_end"]
+    if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(source["text"]):
+        raise ValueError("Invalid source offsets in citation")
+    if citation["text"] != source["text"][start:end] or citation["sha256"] != source["sha256"]:
+        raise ValueError("Citation differs from its stored source passage")
+    expected = {key: source[key] for key in ("document_id", "anchor")}
+    expected.update({key: source["metadata"][key] for key in ("publication_date", "title", "source_url")})
+    if any(citation.get(key) != value for key, value in expected.items()):
+        raise ValueError("Citation provenance differs from its stored source")
+    return source
+
+
 def check_claims(result: dict, corpus: Corpus, judge: ClaimJudge) -> list[dict]:
     report = result["report"]
     if not isinstance(report, dict) or report.get("status") != "unverified_draft":
@@ -66,14 +80,8 @@ def check_claims(result: dict, corpus: Corpus, judge: ClaimJudge) -> list[dict]:
     as_of = date.fromisoformat(result["as_of"]) if result.get("as_of") else None
     evidence = {}
     for ref, citation in report["citations"].items():
-        source = corpus.inspect(citation["evidence_id"], snapshot=snapshot, as_of=as_of)
-        start, end = citation["span_start"], citation["span_end"]
-        if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(source["text"]):
-            raise ValueError(f"Invalid source offsets in citation {ref}.")
-        text = source["text"][start:end]
-        if text != citation["text"] or source["sha256"] != citation["sha256"]:
-            raise ValueError(f"Citation {ref} differs from its stored source passage.")
-        evidence[ref] = text
+        source_for(corpus, citation, snapshot, as_of)
+        evidence[ref] = citation["text"]
 
     results = []
     for finding in draft.findings:

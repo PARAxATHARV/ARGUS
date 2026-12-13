@@ -55,6 +55,10 @@ def test_unified_runs_all_stages_and_returns_complete_candidate_path(tmp_path):
     assert diagnostic["graph"]["complete_returned_paths"] >= 1
     assert diagnostic["graph"]["returned_graph_hits"] >= 2
     for hit in result["hits"]:
+        if "graph" in hit["retriever_ranks"]:
+            assert hit["graph_assertions"]
+            assert all("polarity" in edge and "modality" in edge for edge in hit["graph_assertions"])
+    for hit in result["hits"]:
         original = corpus.inspect(hit["evidence_id"], snapshot=3, as_of=day)
         assert hit["text"] == original["text"][hit["span_start"]:hit["span_end"]]
         assert hit["document_id"] != "later"

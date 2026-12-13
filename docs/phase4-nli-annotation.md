@@ -1,5 +1,7 @@
 # Local NLI annotation workflow
 
+Historical experiment. The [current training workflow](decisions/007-published-label-classifiers.md) uses existing publisher labels and skips this queue entirely.
+
 The student completed real encoder training (six optimizer steps, changed
 encoder tensor digest, 4.935 seconds CPU), but both pretrained and tuned
 models achieved 1.0 macro F1 on six fictional test examples. No domain

@@ -5,7 +5,7 @@ import re
 from datetime import date
 from pathlib import Path
 
-from argus.verifier import check_claims
+from argus.verifier import check_claims, source_for
 
 
 def digest(value):
@@ -41,20 +41,14 @@ def build_ledger(result, corpus, judge, *, trace_sha256, verifier):
     # caller-provided titles, source dates or URLs.
     evidence = {}
     for ref, citation in report["citations"].items():
-        source = corpus.inspect(citation["evidence_id"], snapshot=snapshot, as_of=as_of)
+        source = source_for(corpus, citation, snapshot, as_of)
         meta = source["metadata"]
         expected = {"evidence_id": source["evidence_id"], "document_id": source["document_id"],
                     "sha256": source["sha256"], "anchor": source["anchor"],
                     "title": meta["title"], "source_url": meta["source_url"],
                     "publication_date": meta["publication_date"]}
-        if any(citation.get(key) != value for key, value in expected.items()):
-            raise ValueError(f"Citation {ref} provenance differs from its stored source")
         start, end = citation["span_start"], citation["span_end"]
-        if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(source["text"]):
-            raise ValueError(f"Invalid source offsets in citation {ref}")
         text = source["text"][start:end]
-        if text != citation["text"]:
-            raise ValueError(f"Citation {ref} differs from its stored source passage")
         evidence[ref] = {**expected, "span_start": start, "span_end": end,
                          "text": text, "passage_sha256": hashlib.sha256(text.encode()).hexdigest()}
     assessments = check_claims(result, corpus, judge)
@@ -75,7 +69,7 @@ def build_ledger(result, corpus, judge, *, trace_sha256, verifier):
                "draft_sha256": digest(report), "verifier": verifier,
                "status": "assessment_only_not_verified_report",
                "claims": records, "evidence": evidence, "draft_gaps": report["gaps"],
-               "limitations": ["Pretrained single-passage NLI is provisional.",
+               "limitations": ["Single-passage NLI is provisional.",
                                "Contextual qualifiers and multi-passage support are not independently verified.",
                                "No claim is authorized for publication by this ledger."]}
     return {**payload, "ledger_sha256": digest(payload)}
