@@ -186,3 +186,7 @@ Consolidated the default adaptive investigator into one retrieval tool: BM25 + d
 ## Examination retrieval-control correction
 
 Student identified conflict between always-all default and Requirement B. Default adaptive mode now requires explicit model-selected methods (any nonempty subset of BM25/dense/graph) with shared ranking and parent context. Always-all unified and legacy retained as baselines. No hidden fallback, logs selected and executed methods. Two fictional tests added; local tests and 4B live strategy selection remain unverified. See [ADR 006](docs/decisions/006-agent-selected-retrieval.md).
+
+## Agent-selected contextual retrieval — student result
+
+56 tests passed. 4B selected two distinct combinations across 11 calls; graph three traversals, one complete candidate path returned. 5/8 complete cited sets, 62.5% coverage; 6/8 accepted, two dependent failures and seven tool errors. CSV source recovered, amendment date still wrong. See [results](results/phase4/adaptive-retrieval-student-summary.json). Added read-only trace audit to separate retrieval availability and citation/submission failure; two new tests unrun. Keep architecture and budgets until diagnosis, then resume NLI training. No independent review or publication.

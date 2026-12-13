@@ -1,0 +1,122 @@
+{
+  "source": "Student terminal transcript; underlying trace files and corpus not independently accessed",
+  "implementation_commit": "3ab866027135aa3327d0c37e63d4e74d0546a789242d61921563414d6b355f16",
+  "tests": {
+    "passed": 56,
+    "seconds": 4.56
+  },
+  "model": "qwen3.5:4b",
+  "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "snapshot": 32,
+  "graph_generation": 5,
+  "context_tokens": 6144,
+  "limits": {
+    "model_calls": 8,
+    "tool_calls": 12,
+    "seconds": 90
+  },
+  "checks_sha256": "3513ec65ab499b6ab3814108caa47c8ba5316773b20a5174606fa46d50f4319f",
+  "elapsed_seconds": 264.9780430410756,
+  "summary": {
+    "cases": 8,
+    "accepted_drafts": 6,
+    "complete_cited_evidence_sets": 5,
+    "mean_cited_evidence_coverage": 0.625,
+    "stop_reasons": {
+      "draft_accepted": 6,
+      "deadline": 1,
+      "model_budget": 1
+    },
+    "model_calls": 34,
+    "tool_calls": 32,
+    "tool_errors": 7,
+    "source_scoped_calls": 0,
+    "adaptive_search_calls": 11,
+    "automatic_graph_traversals": 3,
+    "graph_candidate_hits": 9,
+    "returned_graph_hits": 2,
+    "complete_graph_paths": 1,
+    "parent_expansions": 25,
+    "reranked_candidates": 289,
+    "adaptive_method_combinations": {
+      "bm25+dense": 8,
+      "bm25+graph": 3
+    },
+    "adaptive_method_executions": {
+      "bm25": 11,
+      "dense": 8,
+      "graph": 3
+    },
+    "median_seconds": 19.522868707950693,
+    "p95_seconds_nearest_rank": 90.02481595799327,
+    "semantic_accuracy": null
+  },
+  "cases": [
+    {
+      "case_id": "livent-agreement",
+      "run_id": "8b26d1d238414e8c978a229c9b3c8852",
+      "reason": "draft_accepted",
+      "elapsed_seconds": 30.673181791906245,
+      "cited_coverage": 1,
+      "tool_errors": 0
+    },
+    {
+      "case_id": "fenix-location",
+      "run_id": "dc046e0383294ff88ff122b3b2c149a8",
+      "reason": "draft_accepted",
+      "elapsed_seconds": 12.066692666965537,
+      "cited_coverage": 1,
+      "tool_errors": 0
+    },
+    {
+      "case_id": "mt-marion-chain",
+      "run_id": "09c47cd2908649d1a54fa86a7bbb2539",
+      "reason": "draft_accepted",
+      "elapsed_seconds": 24.687665207893588,
+      "cited_coverage": 1,
+      "tool_errors": 0
+    },
+    {
+      "case_id": "battery-original-date",
+      "run_id": "1321b6b12fa5419d8000cf997214203a",
+      "reason": "draft_accepted",
+      "elapsed_seconds": 9.662125249975361,
+      "cited_coverage": 1,
+      "tool_errors": 0
+    },
+    {
+      "case_id": "battery-amended-date",
+      "run_id": "4088a8d0bd86414abe324a9d60c480dd",
+      "reason": "draft_accepted",
+      "elapsed_seconds": 9.91207933309488,
+      "cited_coverage": 0,
+      "tool_errors": 0
+    },
+    {
+      "case_id": "usgs-csv-2024-imports",
+      "run_id": "782c5226d8604cc4b6c2df68e83e8478",
+      "reason": "draft_accepted",
+      "elapsed_seconds": 14.358072208007798,
+      "cited_coverage": 1,
+      "tool_errors": 0
+    },
+    {
+      "case_id": "fenix-dependent",
+      "run_id": "e223b4a39b8d416f8d76b59c8fcfe1b6",
+      "reason": "deadline",
+      "elapsed_seconds": 90.02481595799327,
+      "cited_coverage": 0,
+      "tool_errors": 1
+    },
+    {
+      "case_id": "mt-marion-dependent",
+      "run_id": "614af609a77547c6a2d1620d9f68308b",
+      "reason": "model_budget",
+      "elapsed_seconds": 73.55807745899074,
+      "cited_coverage": 0,
+      "tool_errors": 6
+    }
+  ],
+  "observations": "CSV correctly cited; one complete Mt Marion candidate graph path; amended date still obsolete despite citing amendment; two dependent questions failed. All seven tool errors in those two cases. Repeated searches 3 for Fenix. Actual error details and retrieved group coverage not in terminal summary.",
+  "decision": "Keep agent-controlled default and existing bounds; inspect exact trace before modifying retrieval, prompt, or runtime. No independent semantic evaluation."
+}

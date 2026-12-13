@@ -43,3 +43,29 @@ in real investigations. Compare the always-all baseline with the same model
 and limits if needed later. Passing software tests proves available control,
 not intelligent strategy choice. No reindexing or new model. Publication
 remains unverified. Independent examination and held-out evaluation pending.
+
+## Student execution and failure diagnosis
+
+56 tests passed in 4.56 s. Live 4B selected BM25+dense eight times and
+BM25+graph three times. One complete graph candidate path returned, 25
+parent expansions, 289 reranked candidates. Five of eight complete cited
+sets, 62.5% mean coverage, six drafts, one deadline, one model budget,
+seven tool errors. CSV source now correct; amended-date draft still
+obsolete; both dependent cases failed. See [measurements](../../results/phase4/adaptive-retrieval-student-summary.json).
+Neither the existence of strategy choice nor graph execution proves
+better semantic performance. Keep the current architecture and budgets
+while diagnosing the underlying failures.
+
+The read-only audit reopens actual returned/read passage offsets at the
+pinned snapshot and cutoff, distinguishes retrieved from cited evidence
+groups, and shows recorded tool failures and repeated queries for
+incomplete cases. No new inference, indexes or model download. It cannot
+reconstruct unreturned candidates or missing error details. Optional
+passages may include source text; keep the raw output local unless
+needed for review. Two regression tests authored, not run by assistant.
+
+```bash
+uv run --offline --frozen --group ann --group ui python -m argus.retrieval_trace_audit \
+  --benchmark artifacts/model-comparison/investigator-4b-adaptive-01.json \
+  --include-passages
+```
