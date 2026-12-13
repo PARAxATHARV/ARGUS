@@ -37,6 +37,6 @@ Use `git pull --ff-only` from the ARGUS checkout to get the latest published cha
 
 See [exact versus HNSW](docs/phase3-ann.md) for the student-run comparison and reproducibility instructions. Exact NumPy is retained as the default. To retain Streamlit when installing the optional ANN group, use `uv sync --frozen --group ann --group ui` once the validated dependency changes are committed.
 
-### Default unified retrieval
+### Default agent-selected contextual retrieval
 
-Adaptive investigations now use one unified hybrid graph-context retrieval tool (BM25, dense, automatic graph expansion, learned reranking and parent context). Individual retrieval methods remain available for baseline experiments. See [architecture decision and 4B validation](docs/decisions/005-unified-retrieval.md). No corpus rebuild is required.
+The agent explicitly selects BM25, dense, graph or any combination in one tool; selected results share learned reranking and parent context. Always-all unified retrieval and legacy separate tools remain available for comparison. See [architecture decision and 4B validation](docs/decisions/006-agent-selected-retrieval.md). No corpus rebuild is required.

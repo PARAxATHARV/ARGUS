@@ -62,3 +62,5 @@ evidence coverage and semantic failures; do not infer accuracy from source
 matches. Bundled architecture change, not isolated ablation. Repeated
 development questions do not substitute for independent frozen evaluation.
 Three fictional regression tests authored, not run by assistant.
+
+**Superseded default:** see [ADR 006](006-agent-selected-retrieval.md). Always-all unified mode is retained only as a comparison baseline; the default agent explicitly chooses any subset of the three methods.

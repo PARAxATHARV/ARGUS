@@ -7,6 +7,14 @@ from argus.ranking import reciprocal_rank_fusion, rerank_passages
 from argus.relationships import entity_key
 
 VERSION = "unified-v1"
+ADAPTIVE_VERSION = "adaptive-v1"
+METHODS = ("bm25", "dense", "graph")
+
+
+def validate_methods(methods):
+    if not methods or len(methods) != len(set(methods)) or set(methods) - set(METHODS):
+        raise ValueError("Select one or more distinct methods from bm25, dense, graph")
+    return tuple(m for m in METHODS if m in methods)
 CANDIDATE_K = 20
 TOP_K = 3
 GRAPH_CANDIDATE_K = 12
@@ -115,18 +123,24 @@ def overlaps(a, b):
 
 
 def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
-                     as_of: date | None = None, source_format=None):
+                     as_of: date | None = None, source_format=None, methods=METHODS):
+    methods = validate_methods(methods)
     if graph is not None and graph.snapshot != snapshot:
         raise ValueError("Graph snapshot differs from retrieval snapshot")
     start = perf_counter()
     scope = dict(snapshot=snapshot, as_of=as_of, source_format=source_format, top_k=CANDIDATE_K)
-    lexical = corpus.retrieve(query, "bm25", **scope)["hits"]
-    dense = corpus.retrieve(query, "dense", encoder=encoder, **scope)["hits"]
+    lexical = corpus.retrieve(query, "bm25", **scope)["hits"] if "bm25" in methods else []
+    dense = corpus.retrieve(query, "dense", encoder=encoder, **scope)["hits"] if "dense" in methods else []
     first = reciprocal_rank_fusion({"bm25": lexical, "dense": dense})
-    graph_hits, paths, info = graph_candidates(graph, query, first, as_of=as_of,
-                                               source_format=source_format, corpus=corpus, snapshot=snapshot)
+    if "graph" in methods:
+        graph_hits, paths, info = graph_candidates(graph, query, first, as_of=as_of,
+                                                   source_format=source_format, corpus=corpus, snapshot=snapshot)
+    else:
+        graph_hits, paths = [], []
+        info = {"status": "not_selected", "generation": None, "seeds": [], "query_seeds": [],
+                "candidate_count": 0, "paths": 0, "traversals": 0, "expansion_limit_reached": False}
     fused = reciprocal_rank_fusion({"bm25": lexical, "dense": dense, "graph": graph_hits})
-    ranked = rerank_passages(query, fused, reranker)
+    ranked = rerank_passages(query, fused, reranker) if fused else []
     rank_by_id = {hit["chunk_id"]: i for i, hit in enumerate(ranked)}
     # Preserve a complete explicit-endpoint candidate path, if it fits. The
     # best path by learned relevance is not a verified relation or answer.
@@ -155,7 +169,9 @@ def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
     info["complete_returned_paths"] = len(complete_paths)
     info["returned_paths"] = complete_paths
     return {"snapshot": snapshot, "strategy": VERSION, "hits": hits,
-            "diagnostics": {"version": VERSION, "lexical_candidates": len(lexical),
+            "diagnostics": {"version": VERSION, "selected_methods": list(methods),
+                            "executed_methods": [m for m in methods if m != "graph" or graph is not None],
+                            "lexical_candidates": len(lexical),
                             "dense_candidates": len(dense), "fused_candidates": len(fused),
                             "reranked_candidates": len(ranked),
                             "unscored_candidates": sum(h["relevance_logit"] is None for h in ranked),

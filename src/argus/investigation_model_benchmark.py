@@ -45,6 +45,14 @@ def summarize_case(check, result, corpus, elapsed):
         "search_calls": len(searches),
         "hybrid_search_calls": sum(e.get("strategy") == "rrf" for e in searches),
         "unified_search_calls": sum(e.get("strategy") == "unified-v1" for e in searches),
+        "adaptive_search_calls": sum(e.get("strategy") == "adaptive-v1" for e in searches),
+        "adaptive_method_combinations": dict(Counter(
+            "+".join(e["diagnostics"]["selected_methods"]) for e in searches if e.get("strategy") == "adaptive-v1"
+        )),
+        "adaptive_method_executions": dict(Counter(
+            method for e in searches if e.get("strategy") == "adaptive-v1"
+            for method in e["diagnostics"]["executed_methods"]
+        )),
         "automatic_graph_traversals": sum(e.get("diagnostics", {}).get("graph", {}).get("traversals", 0) for e in searches),
         "graph_candidate_hits": sum(e.get("diagnostics", {}).get("graph", {}).get("candidate_count", 0) for e in searches),
         "returned_graph_hits": sum(e.get("diagnostics", {}).get("graph", {}).get("returned_graph_hits", 0) for e in searches),
@@ -82,8 +90,10 @@ def summarize(rows):
         "hybrid_search_calls": sum(r.get("hybrid_search_calls", 0) for r in rows),
         "source_scoped_calls": sum(r.get("source_scoped_calls", 0) for r in rows),
         **{key: sum(r.get(key, 0) for r in rows) for key in (
-            "unified_search_calls", "automatic_graph_traversals", "graph_candidate_hits",
+            "unified_search_calls", "adaptive_search_calls", "automatic_graph_traversals", "graph_candidate_hits",
             "returned_graph_hits", "complete_graph_paths", "parent_expansions", "reranked_candidates")},
+        **{key: dict(sum((Counter(r.get(key, {})) for r in rows), Counter()))
+           for key in ("adaptive_method_combinations", "adaptive_method_executions")},
         "median_seconds": median(timings),
         "p95_seconds_nearest_rank": timings[(95 * len(timings) + 99) // 100 - 1],
         "semantic_accuracy": None,
@@ -123,7 +133,7 @@ def main():
     parser.add_argument("--model", choices=("qwen3.5:4b", "qwen3.5:9b"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--enhanced-search", action="store_true")
-    parser.add_argument("--retrieval-mode", choices=("unified", "legacy"), default="legacy")
+    parser.add_argument("--retrieval-mode", choices=("adaptive", "unified", "legacy"), default="legacy")
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("Choose a new benchmark output path")
@@ -157,7 +167,7 @@ def main():
         "model_details": artifact.get("details"), "model_file_bytes": artifact.get("size"),
         "snapshot": snapshot, "graph_generation": args.graph_generation,
         "context_tokens": context_tokens, "limits": asdict(limits),
-        "strategy": "agent", "reranker": args.retrieval_mode == "unified", "checkpoints": False,
+        "strategy": "agent", "reranker": args.retrieval_mode in {"adaptive", "unified"}, "checkpoints": False,
         "retrieval_mode": args.retrieval_mode,
         "enhanced_search": args.enhanced_search,
         "checks_sha256": digest([c.model_dump(mode="json") for c in checks]),

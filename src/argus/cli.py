@@ -377,7 +377,7 @@ def main() -> int:
     query.add_argument("--rerank", action="store_true", help="Expose local relevance ranking over retrieved references")
     query.add_argument("--checkpoints", action="store_true", help="Experimental unverified candidate diagnostics")
     query.add_argument("--enhanced-search", action="store_true", help="Legacy enhanced retrieval ablation")
-    query.add_argument("--retrieval-mode", choices=("unified", "legacy"), help="Default: unified for adaptive investigation; legacy for historical ablations")
+    query.add_argument("--retrieval-mode", choices=("adaptive", "unified", "legacy"), help="Default: agent-selected adaptive retrieval; unified is always-all baseline")
     graph_options = query.add_mutually_exclusive_group()
     graph_options.add_argument("--graph-generation", type=int, help="Pin a relationship index for the corpus snapshot")
     graph_options.add_argument("--no-graph", action="store_true", help="Run the investigator with lexical and dense tools")

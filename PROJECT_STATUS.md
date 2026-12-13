@@ -182,3 +182,7 @@ Student challenged compensating for 4B failures by changing output representatio
 ## Student-directed unified retrieval — adopted design, local validation pending
 
 Consolidated the default adaptive investigator into one retrieval tool: BM25 + dense + bounded automatic graph expansion, RRF, pinned cross-encoder reranking and exact parent-source context. No reindexing or new weights. Legacy modes remain for scientific baselines. Default CLI and UI inherit unified mode; benchmark uses explicit unified flag. Three fictional tests authored, not executed by assistant. Next validate with 4B only under original budgets and inspect real citation quality; NLI training remains pending. See [decision and test protocol](docs/decisions/005-unified-retrieval.md).
+
+## Examination retrieval-control correction
+
+Student identified conflict between always-all default and Requirement B. Default adaptive mode now requires explicit model-selected methods (any nonempty subset of BM25/dense/graph) with shared ranking and parent context. Always-all unified and legacy retained as baselines. No hidden fallback, logs selected and executed methods. Two fictional tests added; local tests and 4B live strategy selection remain unverified. See [ADR 006](docs/decisions/006-agent-selected-retrieval.md).

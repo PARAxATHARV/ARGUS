@@ -101,3 +101,53 @@ def test_unified_agent_exposes_one_retrieval_tool_and_cites_exact_parent(tmp_pat
         assert hit["text"] == original["text"][citation["span_start"]:citation["span_end"]]
     assert asyncio.run(tools["retrieve_evidence"].ainvoke({"query": "Motor Group Valley Mine connection"}))["status"] == "repeated_query"
     assert run.events[-2]["diagnostics"]["reranked_candidates"] > 0
+
+
+def test_agent_selected_methods_are_executed_without_hidden_fallback(tmp_path, monkeypatch):
+    corpus, encoder, graph = fixture(tmp_path)
+    original = corpus.retrieve
+    calls = []
+
+    def spy(query, strategy, **kwargs):
+        calls.append(strategy)
+        return original(query, strategy, **kwargs)
+
+    monkeypatch.setattr(corpus, "retrieve", spy)
+    for methods in [("bm25",), ("dense",), ("graph",), ("bm25", "dense"),
+                    ("dense", "graph"), ("bm25", "graph"), ("bm25", "dense", "graph")]:
+        calls.clear()
+        result = retrieve_unified(corpus, "Motor Group Valley Mine connection",
+                                  encoder=encoder, reranker=Ranker(), graph=graph,
+                                  snapshot=3, methods=methods)
+        diag = result["diagnostics"]
+        assert calls == [m for m in methods if m != "graph"]
+        assert diag["selected_methods"] == list(methods)
+        assert diag["executed_methods"] == list(methods)
+        assert (diag["graph"]["traversals"] > 0) == ("graph" in methods)
+    calls.clear()
+    result = retrieve_unified(corpus, "No matching entity", encoder=None, reranker=Ranker(),
+                              graph=graph, snapshot=3, methods=("graph",))
+    assert not calls and not result["hits"]
+    assert result["diagnostics"]["graph"]["status"] == "no_matching_entity"
+
+
+def test_adaptive_tool_requires_model_selection_and_distinguishes_combinations(tmp_path):
+    corpus, encoder, graph = fixture(tmp_path)
+    run = InvestigationRun(corpus, 3, graph=graph, retrieval_mode="adaptive")
+    run.encoder = encoder
+    run.reranker = Ranker()
+    tools = {t.name: t for t in investigation_tools(run)}
+    assert set(tools) == {"search_evidence", "read_evidence", "submit_report"}
+    tool = tools["search_evidence"]
+    query = "Motor Group Valley Mine connection"
+    assert "Invalid arguments" in asyncio.run(tool.ainvoke({"query": query}))
+    first = asyncio.run(tool.ainvoke({"query": query, "methods": ["bm25"]}))
+    assert first["graph_status"] == "not_selected"
+    second = asyncio.run(tool.ainvoke({"query": query, "methods": ["graph"]}))
+    assert second["candidate_paths"]
+    combined = asyncio.run(tool.ainvoke({"query": query, "methods": ["dense", "bm25"]}))
+    assert combined["selected_methods"] == ["bm25", "dense"]
+    assert asyncio.run(tool.ainvoke({"query": query, "methods": ["bm25", "dense"]}))["status"] == "repeated_query"
+    assert asyncio.run(tool.ainvoke({"query": query, "methods": ["dense", "dense"]}))["status"] == "invalid_methods"
+    assert [e["diagnostics"]["selected_methods"] for e in run.events if e["event"] == "search"] == [
+        ["bm25"], ["graph"], ["bm25", "dense"]]
