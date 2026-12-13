@@ -208,3 +208,7 @@ Actual retrieved coverage 87.5%, cited 62.5%. Both dependent cases retrieved exp
 ## Domain annotation preparation — measured
 
 71 tests passed in 3.16 s. Qwen3.5 4B generated 93 pending training proposals across 31 premises with zero recorded proposal failures in 340.569 s. Development/test slots remain blank (24 each). See [measurements](results/phase4/nli-annotation-student-summary.json). Actual proposal correctness has not been assessed. Next review training labels, obtain human-authored and independently reviewed development/test examples, assemble and run locked domain training. No additional generation or retrieval changes needed. No domain training or deployment yet.
+
+## Evidence-use replay after published-label training
+
+Preserve ADR 007: optional climate passage BERT, experimental ANLI BERT, agent-selected retrieval. Added matched evidence-only 4B Deep Agents replay on historical adaptive packets with identical source spans and budgets, baseline versus explicit completeness policy. No retrieval or live default changes. Semantic review of requested facts, omissions and unsupported qualifiers pending. Two fictional tests authored, not run by assistant. See [protocol](docs/phase4-evidence-use-replay.md). At least 50 independently verified frozen BMW questions remain outstanding.

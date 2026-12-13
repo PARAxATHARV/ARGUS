@@ -73,3 +73,5 @@ Student supplied trace audit; ChatGPT recorded results and authored optional str
 Student supplied 69 passing tests, negative transport experiment, real DeBERTa smoke training and annotation queue output. ChatGPT recorded measurements and authored local training-only proposal and CSV review workflow plus two tests. No local execution, new labels, independent review or domain fine-tuning by ChatGPT. AI suggestions are pending, not gold.
 
 Student supplied 71 passing tests and successful local preparation output: 93 AI-authored pending training proposals, 31 premises, no recorded failures. ChatGPT recorded aggregate measurements only; no proposal content accessed, no human review performed or claimed. Human-authored development/test and documented review remain pending.
+
+Student directed continuation from published-label training commit 4a30ef5. ChatGPT inspected the current branch and authored a matched evidence-only replay, review protocol and two regression tests. No local inference, tests, independent semantic labels or production selection performed. No raw local data committed.
