@@ -50,3 +50,7 @@ The full diagnostic contains local source excerpts; do not commit it. The termin
 ## Student diagnostic outcome and continuation
 
 32 tests passed in 2.20 s. Five legacy windows replayed; four proposals rejected and one window returned no proposal. The assistant's qualitative review of supplied excerpts found the four replay rejections defensible. This is not independent annotation, and the five original proposals remain unavailable. See [summary](../results/phase3/graph-diagnostics-student-summary.json). Keep the existing rules and configuration; additional relation types may be evaluated separately. Resume all-window extraction without the window limit to finish the 176 remaining windows, or use bounded batches. Preserve the existing published graph until the new generation is complete. If an inference fails, retain prior successful cache rows and report the failing window. Do not commit raw local excerpts.
+
+## Student complete build
+
+Generation 5 completed all 196 windows, reused 20, extracted 176, recorded 1707 mentions, 12 grounded candidate assertions, 60 proposals and 48 rejections. Final batch 333.399 s. Repeated build unchanged. BMW–Mt Marion found two paths with one entity sequence; BMW–Fenix unknown_entity. Compare generation 4 using explicit --generation 4 at snapshot 32. Do not silently combine generations. See [measurements](../results/phase3/full-graph-student-summary.json). Grounded counts are not extraction accuracy.

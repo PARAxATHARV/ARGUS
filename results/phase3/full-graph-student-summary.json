@@ -1,0 +1,44 @@
+{
+  "source": "Student Mac terminal transcript; local SQLite and graph generations not independently accessed",
+  "implementation_commit": "c7dcde3f93c49a75a80ee76d31cefc2d7f5ba24f9c3484f6fcac29ec693345c3",
+  "snapshot": 32,
+  "generation": 5,
+  "windows": 196,
+  "completed_windows": 196,
+  "reused_windows": 20,
+  "new_windows": 176,
+  "mentions": 1707,
+  "assertions": 12,
+  "proposed_candidates": 60,
+  "rejected_candidates": 48,
+  "elapsed_seconds": 333.3986909170635,
+  "prior_batch_seconds": [
+    33.33340904198121,
+    18.89677837502677
+  ],
+  "repeat": {
+    "status": "unchanged",
+    "generation": 5,
+    "new_windows_this_run": 0
+  },
+  "searches": [
+    {
+      "seed": "BMW Group",
+      "target": "Mt Marion",
+      "status": "found",
+      "paths": 2,
+      "unique_entity_sequences": 1,
+      "source_documents": [
+        "ganfeng-bmw",
+        "minres-mt-marion"
+      ]
+    },
+    {
+      "seed": "BMW Group",
+      "target": "Fenix Lithium Mine",
+      "status": "unknown_entity",
+      "paths": 0
+    }
+  ],
+  "limitations": "Grounded candidates are not verified claims. The graph path does not prove shipment provenance. Fenix path missing in generation 5; comparison with earlier generations and reviewed extraction labels pending."
+}

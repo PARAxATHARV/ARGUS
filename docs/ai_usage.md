@@ -41,3 +41,5 @@ Student supplied topic pilot output (30 tests passed, 30 predictions stored, 3/9
 Student ran 31 passing tests and two real model batches. ChatGPT recorded actual measurements and added proposal-level diagnostics and bounded read-only replay of legacy rejected windows, preserving extraction criteria and cache compatibility. New test not executed by ChatGPT; local review pending.
 
 Student supplied 32 passing tests and the local rejection diagnostic transcript. ChatGPT reviewed the four replay proposals against the provided excerpts, recorded paraphrased assessments and aggregate counts, and recommended retaining grounding rules. No independent human annotations or original legacy proposal reconstruction were performed.
+
+Student supplied full graph execution and search results. ChatGPT recorded actual counts and coverage regression, and authored initial local claim-assessment ledger, CLI integration and two fictional tests. No new tests or local NLI inference executed by ChatGPT; no claim promoted to verified. Independent evaluation remains pending.

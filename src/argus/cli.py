@@ -262,6 +262,16 @@ def run_verifier(args: argparse.Namespace) -> int:
     if prepare:
         print(json.dumps(checkpoint))
         return 0
+    if args.ledger_output is not None:
+        from argus.claim_ledger import build_ledger, read_accepted_trace, write_ledger
+
+        draft, trace_sha = read_accepted_trace(args.trace)
+        ledger = build_ledger(draft, corpus, judge, trace_sha256=trace_sha, verifier=checkpoint)
+        write_ledger(ledger, args.ledger_output)
+        print(json.dumps({"ledger": str(args.ledger_output), "ledger_sha256": ledger["ledger_sha256"],
+                          "run_id": ledger["run_id"], "snapshot": ledger["snapshot"],
+                          "status": ledger["status"], "claims": ledger["claims"]}, ensure_ascii=False, indent=2))
+        return 0
     results = check_claims(draft, corpus, judge)
     print(json.dumps({
         "run_id": draft["run_id"], "snapshot": draft["snapshot"], "status": "unverified_draft",
@@ -373,6 +383,7 @@ def main() -> int:
     for command in (prepare_verifier, check_draft):
         command.add_argument("--model-cache", type=Path, default=Path("artifacts/models"))
     check_draft.add_argument("--trace", type=Path, required=True)
+    check_draft.add_argument("--ledger-output", type=Path, help="Write a new provisional claim-assessment ledger")
     check_draft.add_argument("--db", type=Path, default=Path("artifacts/bmw-development/corpus.sqlite3"))
     args = parser.parse_args()
     if args.command == "doctor":

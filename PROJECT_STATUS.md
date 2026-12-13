@@ -138,3 +138,11 @@ Added all-active-canonical-window NER and structured extraction, resumable per-w
 ## Phase 3 grounding diagnostics — student execution recorded
 
 32 tests passed in 2.20 s. Five legacy rejection windows inspected; four replay proposals rejected for missing bounded span/relation cue and one replay produced no proposal. The assistant reviewed supplied excerpts: anticipated energy services are not a signed supply agreement; construction investment is not ownership; planned facility location is not company location; project commissioning is not a supply agreement. Keep grounding unchanged and resume the existing extraction configuration. See [summary](results/phase3/graph-diagnostics-student-summary.json). Original rejected proposals unavailable, review not independent, and full extraction/metrics remain pending.
+
+## Phase 3 full graph — student completion recorded
+
+Snapshot 32 generation 5 completed 196/196 windows (20 reused, 176 new), 1707 mentions, 12 grounded candidate assertions, 60 proposals/48 rejected, final batch 333.399 s. Repeat unchanged with zero new inference. BMW–Mt Marion returns two paths with one entity sequence; BMW–Fenix unknown_entity. No shipment provenance implied. See [measurements](results/phase3/full-graph-student-summary.json). Compare earlier generation 4 explicitly; do not silently union or promote edges. Extraction accuracy and production upload integration remain open.
+
+## Phase 4 claim-assessment ledger — pending verification
+
+Added optional write-once local NLI assessment ledger with run/snapshot/trace binding, canonical citation metadata validation, claim IDs and checksum. All claims remain withheld; contextual verification and publication gate are not completed. Two fictional tests authored, not executed by assistant. Next run regression tests and ledger on earlier real development trace; independently review outcomes. See [ledger instructions](docs/phase4-claim-ledger.md).
