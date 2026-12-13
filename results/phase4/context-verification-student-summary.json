@@ -1,0 +1,60 @@
+{
+  "source": "Student Mac terminal transcript; raw diagnostic and local corpus not independently accessed",
+  "implementation_commit": "029a7505a9cd30a00af37b3766ae639828043aa809ab11dd76720a2f7892bb11",
+  "tests": {
+    "passed": 36,
+    "seconds": 1.95
+  },
+  "snapshot": 32,
+  "run_id": "9d3d1243b3384c42ab72ed75444e828c",
+  "elapsed_seconds": 2.3486330839805305,
+  "claims": [
+    {
+      "reference": "E1",
+      "document": "ganfeng-bmw",
+      "passage_only": "neutral",
+      "date": "neutral",
+      "date_title": "neutral",
+      "full_span_date": "neutral",
+      "additional": 7,
+      "additional_raw_contradictions": 1,
+      "additional_context_contradictions": 0
+    },
+    {
+      "reference": "E3",
+      "document": "minres-mt-marion",
+      "passage_only": "neutral",
+      "date": "entailment",
+      "date_title": "entailment",
+      "full_span_date": "entailment",
+      "additional": 7,
+      "additional_raw_contradictions": 2,
+      "additional_context_contradictions": 2
+    }
+  ],
+  "contradiction_candidates": [
+    {
+      "claim": "agreement",
+      "document": "ganfeng-bmw",
+      "rank": 2,
+      "raw": "contradiction",
+      "context": "neutral"
+    },
+    {
+      "claim": "ownership",
+      "document": "eu-batteries-amendment",
+      "rank": 5,
+      "raw": "contradiction",
+      "context": "contradiction"
+    },
+    {
+      "claim": "ownership",
+      "document": "lithium-usgs-2025",
+      "rank": 7,
+      "raw": "contradiction",
+      "context": "contradiction"
+    }
+  ],
+  "publication": "both withheld",
+  "limitations": "Two development claims only; contextual improvement not established on reviewed dataset. Exact counterevidence excerpts not inspected by assistant; apparent irrelevant contradictions need review."
+}

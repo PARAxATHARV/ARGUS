@@ -154,3 +154,7 @@ Added optional write-once local NLI assessment ledger with run/snapshot/trace bi
 ## Phase 4 contextual NLI comparison — implementation pending verification
 
 Added a local diagnostic comparing the same claim against text, canonical publication metadata and expanded source context, plus bounded independent BM25 candidate retrieval at the pinned snapshot/cutoff. All claims remain withheld. No changes to verifier weights or graph extraction. Two fictional tests not executed by assistant. Next run tests and contextual probe; independent alignment and publication gate remain pending. See [instructions](docs/phase4-context-verification.md).
+
+## Phase 4 contextual NLI — student execution recorded
+
+36 tests passed in 1.95 s. Two claims and 14 additional windows assessed in 2.349 s. Agreement remained neutral across variants; ownership changed from neutral to entailment in all three contextual variants. Three raw contradiction candidates, two persist with metadata; exact opposing excerpts not independently reviewed. Both claims withheld. See [measurements](results/phase4/context-verification-student-summary.json). Added bounded structured contextual alignment with quote checks, pair selection and explicit failure status; no publication. Three fictional tests not run by assistant. Next execute regression and alignment probe; contextual arithmetic, reviewed validation and publication gate remain open.

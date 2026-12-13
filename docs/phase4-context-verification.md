@@ -33,3 +33,7 @@ and label changes do not demonstrate improved accuracy. Independent review,
 joint evidence support, alignment of entities, times, metrics, units, scope,
 modality and revisions, calibrated verification and structured publication are
 still required. The two fictional tests are authored, not run by the assistant.
+
+## Student result
+
+36 tests passed. Metadata changed the ownership prediction from neutral to entailment, while the agreement stayed neutral. Independent retrieval yielded three raw contradictions, two persistent with metadata. These are not verified conflicts. See [measurements](../results/phase4/context-verification-student-summary.json) and [alignment diagnostic](phase4-alignment.md).
