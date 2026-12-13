@@ -1,0 +1,34 @@
+{
+  "source": "Student Mac terminal transcript; raw ledger and trace not independently read",
+  "implementation_commit": "efc255a6b2beb1e9b22e2834cecf600e00a23340880cd82bec086d4c36785e2e",
+  "tests": {
+    "passed": 34,
+    "seconds": 2.13
+  },
+  "snapshot": 32,
+  "run_id": "9d3d1243b3384c42ab72ed75444e828c",
+  "ledger_sha256": "bf7039a873e5c821042d3b2fa3122cb776abfce67494d9852a07ea3cbddad79c",
+  "status": "assessment_only_not_verified_report",
+  "claims": [
+    {
+      "claim_id": "aa49d33e67d994f8e858df3ff29a9f680d5e9abaa8887db5f7dac69a19560702",
+      "reference": "E1",
+      "label": "neutral",
+      "assessment": "insufficient_evidence",
+      "review": "Australian origin not stated in cited passage; appropriate caution."
+    },
+    {
+      "claim_id": "c03a1f1ed4a1e23807c1c42270566354a2774c6534f097b29039cc71eab57c52",
+      "reference": "E3",
+      "label": "neutral",
+      "assessment": "insufficient_evidence",
+      "review": "Potential false rejection: joint ownership stated; July 2024 is source publication metadata."
+    }
+  ],
+  "publication": "both withheld",
+  "graph_fenix": {
+    "generation4": "unknown_entity",
+    "generation5": "unknown_entity"
+  },
+  "limitations": "Two development claims, not independently reviewed gold. The cause of neutral predictions is not established."
+}

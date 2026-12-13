@@ -54,3 +54,5 @@ The full diagnostic contains local source excerpts; do not commit it. The termin
 ## Student complete build
 
 Generation 5 completed all 196 windows, reused 20, extracted 176, recorded 1707 mentions, 12 grounded candidate assertions, 60 proposals and 48 rejections. Final batch 333.399 s. Repeated build unchanged. BMW–Mt Marion found two paths with one entity sequence; BMW–Fenix unknown_entity. Compare generation 4 using explicit --generation 4 at snapshot 32. Do not silently combine generations. See [measurements](../results/phase3/full-graph-student-summary.json). Grounded counts are not extraction accuracy.
+
+Correction after the student explicitly queried generation 4: Fenix returned unknown_entity in both generations 4 and 5. The missing path is a persistent coverage gap, not a demonstrated regression from full-window extraction. Preserve both generations; independent extraction review remains pending.

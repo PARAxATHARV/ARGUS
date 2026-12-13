@@ -43,3 +43,5 @@ Student ran 31 passing tests and two real model batches. ChatGPT recorded actual
 Student supplied 32 passing tests and the local rejection diagnostic transcript. ChatGPT reviewed the four replay proposals against the provided excerpts, recorded paraphrased assessments and aggregate counts, and recommended retaining grounding rules. No independent human annotations or original legacy proposal reconstruction were performed.
 
 Student supplied full graph execution and search results. ChatGPT recorded actual counts and coverage regression, and authored initial local claim-assessment ledger, CLI integration and two fictional tests. No new tests or local NLI inference executed by ChatGPT; no claim promoted to verified. Independent evaluation remains pending.
+
+Student supplied 34 passing tests, the generation 4 Fenix result and real NLI ledger output. ChatGPT recorded both neutral labels, corrected the earlier graph-regression interpretation, and authored a contextual NLI and independent candidate retrieval diagnostic with two fictional tests. No new tests or NLI predictions executed by ChatGPT; no claim promoted, independent review pending.

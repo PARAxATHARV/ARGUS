@@ -146,3 +146,11 @@ Snapshot 32 generation 5 completed 196/196 windows (20 reused, 176 new), 1707 me
 ## Phase 4 claim-assessment ledger — pending verification
 
 Added optional write-once local NLI assessment ledger with run/snapshot/trace binding, canonical citation metadata validation, claim IDs and checksum. All claims remain withheld; contextual verification and publication gate are not completed. Two fictional tests authored, not executed by assistant. Next run regression tests and ledger on earlier real development trace; independently review outcomes. See [ledger instructions](docs/phase4-claim-ledger.md).
+
+## Phase 4 real claim ledger — student execution recorded
+
+34 tests passed in 2.13 s. Real ledger on snapshot 32 assessed two claims, both neutral/insufficient evidence, both withheld. The Australian-origin qualifier lacks cited support; co-ownership is a potential false rejection because date metadata is not passed to NLI. Cause not proven. See [measurements](results/phase4/claim-ledger-student-summary.json). Fenix returned unknown_entity in both generation 4 and 5, so the earlier inference of a generation-5 regression is corrected: persistent coverage gap. No final verified report yet.
+
+## Phase 4 contextual NLI comparison — implementation pending verification
+
+Added a local diagnostic comparing the same claim against text, canonical publication metadata and expanded source context, plus bounded independent BM25 candidate retrieval at the pinned snapshot/cutoff. All claims remain withheld. No changes to verifier weights or graph extraction. Two fictional tests not executed by assistant. Next run tests and contextual probe; independent alignment and publication gate remain pending. See [instructions](docs/phase4-context-verification.md).

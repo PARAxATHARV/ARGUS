@@ -30,3 +30,7 @@ or ledgers containing source excerpts. If the checkpoint is not present,
 the existing prepare-verifier command prepares it once. The two new tests
 use fictional evidence and an injected judge; real model evaluation remains
 separate. No tests were executed by the assistant.
+
+## Student execution
+
+34 tests passed in 2.13 s. Both Mt Marion claims received neutral/insufficient evidence, and both remained withheld. The second may be a false rejection because publication metadata is absent from the model premise; this is a hypothesis, not a measured cause. See [results](../results/phase4/claim-ledger-student-summary.json) and [contextual diagnostic](phase4-context-verification.md).
