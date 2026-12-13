@@ -1,0 +1,47 @@
+{
+  "source": "Student Mac terminal transcript and local diagnostic excerpts supplied by student; assistant did not independently access the database",
+  "implementation_commit": "4f24d170d61b9dc184238e5d7064cdc9c9b2951feb71d350298c645792070eba",
+  "tests": {
+    "passed": 32,
+    "seconds": 2.2
+  },
+  "snapshot": 32,
+  "config_key": "0820b317561ef9d0dd87d5f59d7f66068e4b8c93ed6225cf6153943dc251566d",
+  "total_windows": 196,
+  "cached_windows": 20,
+  "inspected_windows": 5,
+  "original_proposed_count": 5,
+  "original_rejected_count": 5,
+  "original_proposals_available": false,
+  "replay_proposals": 4,
+  "replay_rejections": 4,
+  "replay_empty_windows": 1,
+  "replay_rejection_reasons": {
+    "no_matching_bounded_span_or_relation_cue": 4
+  },
+  "qualitative_assessment": [
+    {
+      "document_id": "aesc-florence-2022",
+      "predicate": "supply_agreement",
+      "assessment": "Anticipated service does not establish a signed agreement."
+    },
+    {
+      "document_id": "aesc-florence-2022",
+      "predicate": "owns",
+      "assessment": "Investment and construction plans do not establish ownership."
+    },
+    {
+      "document_id": "aesc-florence-2022",
+      "predicate": "located_in",
+      "assessment": "Planned facility location does not establish the proposed company location relation."
+    },
+    {
+      "document_id": "basf-cobalt-launch",
+      "predicate": "supply_agreement",
+      "assessment": "Project commissioning is not evidence of a supply agreement."
+    }
+  ],
+  "assessment_status": "Assistant qualitative review of replay excerpts, not independent human gold evaluation",
+  "decision": "Retain existing grounding and extraction configuration; complete full window coverage. Consider expanded predicate taxonomy separately after review.",
+  "limitations": "Replays are new inferences, not exact original proposals. Selected rejection windows cannot estimate full-corpus precision or recall."
+}

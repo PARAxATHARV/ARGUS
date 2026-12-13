@@ -134,3 +134,7 @@ Added all-active-canonical-window NER and structured extraction, resumable per-w
 ## Phase 3 full graph smoke — student execution recorded
 
 31 tests passed; two batches processed 20/196 windows, reused 10 on second run, 251 cumulative mentions and five proposals all rejected. No new graph generation published. Recorded [measurements](results/phase3/full-graph-smoke-student-summary.json). Added proposal diagnostics for new cache rows and read-only bounded replay for legacy rejected windows. Grounding criteria unchanged; existing cache retained. Diagnostic test and replay pending student verification. Complete extraction, semantic review, independent metrics and production incremental integration remain open.
+
+## Phase 3 grounding diagnostics — student execution recorded
+
+32 tests passed in 2.20 s. Five legacy rejection windows inspected; four replay proposals rejected for missing bounded span/relation cue and one replay produced no proposal. The assistant reviewed supplied excerpts: anticipated energy services are not a signed supply agreement; construction investment is not ownership; planned facility location is not company location; project commissioning is not a supply agreement. Keep grounding unchanged and resume the existing extraction configuration. See [summary](results/phase3/graph-diagnostics-student-summary.json). Original rejected proposals unavailable, review not independent, and full extraction/metrics remain pending.

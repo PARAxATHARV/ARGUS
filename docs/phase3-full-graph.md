@@ -46,3 +46,7 @@ uv run --offline --frozen --group ann --group ui python -m argus.graph_diagnosti
 ```
 
 The full diagnostic contains local source excerpts; do not commit it. The terminal prints counts and reason categories. After inspection, resume extraction with the existing all-windows command; use the same config to reuse cached work. Keep the existing graph until complete extraction. The new diagnostic test has not yet been executed by the assistant.
+
+## Student diagnostic outcome and continuation
+
+32 tests passed in 2.20 s. Five legacy windows replayed; four proposals rejected and one window returned no proposal. The assistant's qualitative review of supplied excerpts found the four replay rejections defensible. This is not independent annotation, and the five original proposals remain unavailable. See [summary](../results/phase3/graph-diagnostics-student-summary.json). Keep the existing rules and configuration; additional relation types may be evaluated separately. Resume all-window extraction without the window limit to finish the 176 remaining windows, or use bounded batches. Preserve the existing published graph until the new generation is complete. If an inference fails, retain prior successful cache rows and report the failing window. Do not commit raw local excerpts.

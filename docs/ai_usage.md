@@ -39,3 +39,5 @@ The student supplied a successful control audit (29 tests passed, byte-identical
 Student supplied topic pilot output (30 tests passed, 30 predictions stored, 3/9 correct). ChatGPT recorded the failure, authored a resumable full-corpus extraction cache and fictional tests, and documented limitations. No new graph tests or live extraction executed by ChatGPT; student verification and independent annotations pending.
 
 Student ran 31 passing tests and two real model batches. ChatGPT recorded actual measurements and added proposal-level diagnostics and bounded read-only replay of legacy rejected windows, preserving extraction criteria and cache compatibility. New test not executed by ChatGPT; local review pending.
+
+Student supplied 32 passing tests and the local rejection diagnostic transcript. ChatGPT reviewed the four replay proposals against the provided excerpts, recorded paraphrased assessments and aggregate counts, and recommended retaining grounding rules. No independent human annotations or original legacy proposal reconstruction were performed.
