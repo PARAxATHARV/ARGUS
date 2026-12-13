@@ -64,6 +64,45 @@ class DraftInput(BaseModel):
     gaps: list[Gap] = Field(max_length=MAX_GAPS, description=GAP_RULE)
 
 
+def decode_report_arrays(payload: dict) -> tuple[DraftInput, list[str]] | None:
+    """Decode one JSON array layer, never repair claims or drop invalid entries."""
+    if set(payload) != {"findings", "gaps"}:
+        return None
+    data = dict(payload)
+    decoded = []
+
+    def unique_keys(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError("Duplicate JSON key")
+            obj[key] = value
+        return obj
+
+    def reject_constant(value):
+        raise ValueError("Nonstandard JSON constant")
+
+    for field in ("findings", "gaps"):
+        raw = data[field]
+        if isinstance(raw, str):
+            if len(raw.encode("utf-8", errors="surrogatepass")) > 32768:
+                return None
+            try:
+                raw = json.loads(raw, object_pairs_hook=unique_keys, parse_constant=reject_constant)
+            except (ValueError, RecursionError):
+                return None
+            if not isinstance(raw, list):
+                return None
+            data[field] = raw
+            decoded.append(field)
+    if not decoded:
+        return None
+    try:
+        return DraftInput.model_validate(data), decoded
+    except ValidationError:
+        return None
+
+
 @dataclass
 class InvestigationRun(BoundedRun):
     corpus: Corpus
@@ -299,6 +338,15 @@ class InvestigationRun(BoundedRun):
         self.record("draft_accepted", references=list(citations), gaps=len(draft.gaps))
         return {"status": "accepted_as_unverified_draft"}
 
+    def accept_serialized_submission(self, payload: dict) -> dict | None:
+        self.check_open()
+        normalized = decode_report_arrays(payload)
+        if normalized is None:
+            return None
+        draft, fields = normalized
+        self.record("submission_transport_decoded", fields=fields)
+        return self.submit(draft)
+
     def recover_submission(self, payload: dict) -> dict | None:
         """Keep independently valid entries from a malformed submission at the end of a run."""
         self.check_open()
@@ -440,6 +488,7 @@ async def investigate(
     enable_reranker: bool = False, enable_checkpoints: bool = False,
     enable_enhanced_search: bool = False,
     retrieval_mode: Literal["adaptive", "unified", "legacy"] | None = None,
+    decode_submission_arrays: bool = False,
 ) -> dict:
     if retrieval_mode is None:
         retrieval_mode = ("legacy" if strategy != "agent" or enable_enhanced_search or enable_reranker
@@ -540,6 +589,7 @@ async def investigate(
                                 f"run. Put missing facts only in gaps. {GAP_RULE}"),
             reserve_submission=True,
             recover_submission=run.recover_submission,
+            decode_submission=run.accept_serialized_submission if decode_submission_arrays else None,
         )
         reason = await run_bounded_agent(agent, run, {"messages": messages})
     else:
@@ -551,6 +601,7 @@ async def investigate(
         "graph_generation": graph.generation if graph is not None else None,
         "reranker": MiniLMReranker.key if enable_reranker or retrieval_mode in {"adaptive", "unified"} else None,
         "retrieval_mode": retrieval_mode,
+        "decode_submission_arrays": decode_submission_arrays,
         "strategy": strategy, "reason": reason, "report": run.report, "events": run.events,
         "checkpoints_enabled": enable_checkpoints,
         "enhanced_search_enabled": enable_enhanced_search,

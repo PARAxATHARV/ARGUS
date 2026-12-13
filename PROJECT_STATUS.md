@@ -190,3 +190,7 @@ Student identified conflict between always-all default and Requirement B. Defaul
 ## Agent-selected contextual retrieval — student result
 
 56 tests passed. 4B selected two distinct combinations across 11 calls; graph three traversals, one complete candidate path returned. 5/8 complete cited sets, 62.5% coverage; 6/8 accepted, two dependent failures and seven tool errors. CSV source recovered, amendment date still wrong. See [results](results/phase4/adaptive-retrieval-student-summary.json). Added read-only trace audit to separate retrieval availability and citation/submission failure; two new tests unrun. Keep architecture and budgets until diagnosis, then resume NLI training. No independent review or publication.
+
+## Trace audit and narrow transport probe
+
+Actual retrieved coverage 87.5%, cited 62.5%. Both dependent cases retrieved expected groups but failed submission. Fenix repeated searches; Mt Marion six string-array errors and apparent owner confusion. Amended date operative group missing. See [measurements](results/phase4/adaptive-retrieval-trace-audit-student-summary.json). Optional one-layer JSON array decoding preserves strict draft validation and reference checks. No retrieval or semantic changes. Tests unrun by assistant. Next 4B validation then actual NLI training.

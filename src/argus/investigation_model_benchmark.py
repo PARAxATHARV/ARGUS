@@ -63,6 +63,7 @@ def summarize_case(check, result, corpus, elapsed):
         "graph_calls": sum(e["event"] == "graph_search" for e in events),
         "repeated_searches": sum(e["event"] == "search_repeated" for e in events),
         "tool_errors": sum(e["event"] in {"tool_error", "tool_denied"} for e in events),
+        "decoded_submissions": sum(e["event"] == "submission_transport_decoded" for e in events),
         "unique_retrieved_references": len(seen),
         "cited_references": len(used_refs),
         "finding_count": len(report["findings"]) if report is not None else 0,
@@ -87,6 +88,7 @@ def summarize(rows):
         "model_calls": sum(r["model_calls"] for r in rows),
         "tool_calls": sum(r["tool_calls"] for r in rows),
         "tool_errors": sum(r["tool_errors"] for r in rows),
+        "decoded_submissions": sum(r.get("decoded_submissions", 0) for r in rows),
         "hybrid_search_calls": sum(r.get("hybrid_search_calls", 0) for r in rows),
         "source_scoped_calls": sum(r.get("source_scoped_calls", 0) for r in rows),
         **{key: sum(r.get(key, 0) for r in rows) for key in (
@@ -102,7 +104,7 @@ def summarize(rows):
 
 async def run_cases(checks, corpus, *, db, snapshot, graph_generation, model_name,
                     model_digest, context_tokens, limits, model_cache, trace_dir,
-                    enhanced_search=False, retrieval_mode="legacy"):
+                    enhanced_search=False, retrieval_mode="legacy", decode_submission_arrays=False):
     rows = []
     for check in checks:
         start = perf_counter()
@@ -112,7 +114,7 @@ async def run_cases(checks, corpus, *, db, snapshot, graph_generation, model_nam
             strategy="agent", context_tokens=context_tokens,
             graph_generation=graph_generation, use_graph=True,
             enable_reranker=False, enable_checkpoints=False, enable_enhanced_search=enhanced_search,
-            retrieval_mode=retrieval_mode,
+            retrieval_mode=retrieval_mode, decode_submission_arrays=decode_submission_arrays,
         )
         elapsed = perf_counter() - start
         result["model_digest"] = model_digest
@@ -134,6 +136,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--enhanced-search", action="store_true")
     parser.add_argument("--retrieval-mode", choices=("adaptive", "unified", "legacy"), default="legacy")
+    parser.add_argument("--decode-submission-arrays", action="store_true")
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("Choose a new benchmark output path")
@@ -159,6 +162,7 @@ def main():
         limits=limits, model_cache=args.model_cache,
         trace_dir=args.output.parent / (args.output.stem + "-traces"),
         enhanced_search=args.enhanced_search, retrieval_mode=args.retrieval_mode,
+        decode_submission_arrays=args.decode_submission_arrays,
     ))
     after = residency()
     payload = {
@@ -169,6 +173,7 @@ def main():
         "context_tokens": context_tokens, "limits": asdict(limits),
         "strategy": "agent", "reranker": args.retrieval_mode in {"adaptive", "unified"}, "checkpoints": False,
         "retrieval_mode": args.retrieval_mode,
+        "decode_submission_arrays": args.decode_submission_arrays,
         "enhanced_search": args.enhanced_search,
         "checks_sha256": digest([c.model_dump(mode="json") for c in checks]),
         "elapsed_seconds": perf_counter() - started,

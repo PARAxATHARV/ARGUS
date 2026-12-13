@@ -197,7 +197,7 @@ def local_model(model_name: str, seconds: float, **kwargs) -> ChatOllama:
 
 
 def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_path=None,
-                        reserve_submission=False, recover_submission=None):
+                        reserve_submission=False, recover_submission=None, decode_submission=None):
     allowed_tools = {item.name for item in tools} | {"write_todos"}
     if skill_path is not None:
         allowed_tools.add("read_file")
@@ -252,6 +252,10 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
                 tool_call_id=call["id"],
                 status="error",
             )
+        if name == "submit_report" and decode_submission is not None:
+            decoded = decode_submission(call["args"])
+            if decoded is not None:
+                return ToolMessage(content=json.dumps(decoded), tool_call_id=call["id"], name=name)
         if run.submission_only and recover_submission is not None:
             recovered = recover_submission(call["args"])
             if recovered is not None:

@@ -63,3 +63,5 @@ Student requested a consolidated retrieval design and 4B-only evaluation instead
 Student identified that automatic always-all retrieval compromises examination agent control. ChatGPT corrected the default to explicit model-selected method subsets and retained the shared service, always-all and legacy baselines. Added telemetry and two fictional tests. No local execution or examination compliance certification.
 
 Student supplied 56 passing tests and actual 4B adaptive retrieval benchmark. ChatGPT recorded results and authored a read-only trace audit plus two fictional tests. No local trace replay, new tests, model inference, independent semantic review or runtime policy changes by ChatGPT.
+
+Student supplied trace audit; ChatGPT recorded results and authored optional strict transport normalization and tests. No local execution or semantic claim correction. Independent review pending.

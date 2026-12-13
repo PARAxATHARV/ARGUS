@@ -1,0 +1,75 @@
+{
+  "source": "Student terminal trace-audit output; raw local traces not independently accessed",
+  "audit_implementation_commit": "05576a124cc71851cb3090865b73f19f3126a3df1cb0b233c4a3c67d7ae9aa4c",
+  "model": "qwen3.5:4b",
+  "snapshot": 32,
+  "graph_generation": 5,
+  "mean_retrieved_coverage": 0.875,
+  "mean_cited_coverage": 0.625,
+  "complete_retrieved_sets": 7,
+  "complete_cited_sets": 5,
+  "cases": [
+    {
+      "case_id": "livent-agreement",
+      "retrieved_coverage": 1,
+      "cited_coverage": 1
+    },
+    {
+      "case_id": "fenix-location",
+      "retrieved_coverage": 1,
+      "cited_coverage": 1
+    },
+    {
+      "case_id": "mt-marion-chain",
+      "retrieved_coverage": 1,
+      "cited_coverage": 1
+    },
+    {
+      "case_id": "battery-original-date",
+      "retrieved_coverage": 1,
+      "cited_coverage": 1
+    },
+    {
+      "case_id": "battery-amended-date",
+      "retrieved_coverage": 0,
+      "cited_coverage": 0
+    },
+    {
+      "case_id": "usgs-csv-2024-imports",
+      "retrieved_coverage": 1,
+      "cited_coverage": 1
+    },
+    {
+      "case_id": "fenix-dependent",
+      "retrieved_coverage": 1,
+      "cited_coverage": 0
+    },
+    {
+      "case_id": "mt-marion-dependent",
+      "retrieved_coverage": 1,
+      "cited_coverage": 0
+    }
+  ],
+  "failures": {
+    "fenix": {
+      "both_groups_available_ms": 17752,
+      "repeated_searches": 3,
+      "tool_denied": 1,
+      "reason": "deadline"
+    },
+    "mt_marion": {
+      "both_groups_available_ms": 13470,
+      "invalid_submit_calls": 6,
+      "error": "findings - Input should be a valid list",
+      "reason": "model_budget",
+      "semantic_warning": "Truncated attempted second claim appears to misidentify the other owner as Ganfeng; not a complete reviewed draft."
+    },
+    "amended_regulation": {
+      "reason": "draft_accepted",
+      "operative_group_retrieved": false,
+      "review": "Returned recitals include old date and intended two-year postponement; no operative replacement provision in returned excerpts."
+    }
+  },
+  "limitations": "Expected source/term group coverage, not independently verified factual accuracy. No new pytest output supplied for audit commit. Tool error arguments truncated.",
+  "decision": "Keep retrieval and budgets unchanged; optional transport normalization, then actual NLI training."
+}

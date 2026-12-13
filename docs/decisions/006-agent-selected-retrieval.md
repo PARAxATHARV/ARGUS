@@ -69,3 +69,5 @@ uv run --offline --frozen --group ann --group ui python -m argus.retrieval_trace
   --benchmark artifacts/model-comparison/investigator-4b-adaptive-01.json \
   --include-passages
 ```
+
+Trace audit found 7/8 complete retrieved sets versus 5/8 cited. Keep architecture. See [transport experiment](../phase4-submission-transport.md).
