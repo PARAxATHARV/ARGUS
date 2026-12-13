@@ -125,8 +125,12 @@ def run_corpus(args: argparse.Namespace) -> int:
     if args.command == "ingest":
         entries = manifest_entries(args.manifest)
         encoder = MiniLM(args.model_cache)
+        classifier = None
+        if args.topic_train:
+            from argus.topics import fit_topic_classifier
+            classifier = fit_topic_classifier(manifest_entries(args.topic_train))
         for entry in entries:
-            print(json.dumps(corpus.ingest(entry, encoder)), flush=True)
+            print(json.dumps(corpus.ingest(entry, encoder, topic_classifier=classifier)), flush=True)
         return 0
     if args.command == "evidence":
         print(json.dumps(corpus.inspect(args.id), indent=2))
@@ -168,6 +172,7 @@ def corpus_commands(commands):
     ingest.add_argument("--manifest", type=Path, required=True)
     ingest.add_argument("--db", type=Path, default=database)
     ingest.add_argument("--model-cache", type=Path, default=cache)
+    ingest.add_argument("--topic-train", type=Path, help="Local labeled training manifest for learned topic predictions")
 
     evidence = commands.add_parser("evidence", help="Resolve a stable source evidence ID")
     evidence.add_argument("--id", required=True)

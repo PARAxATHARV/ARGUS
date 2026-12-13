@@ -1,0 +1,27 @@
+{
+  "source": "Student Mac terminal transcript; assistant did not independently access databases",
+  "commit": "ca49da2f383896d4e040b2468920dc9e1697f7a4651bd28ae0b2606706f20a4f",
+  "tests": {
+    "passed": 29,
+    "seconds": 2.13
+  },
+  "full_snapshot": 32,
+  "control_snapshot": 29,
+  "full_documents": 30,
+  "control_documents": 29,
+  "full_chunks": 196,
+  "control_chunks": 195,
+  "removed_documents": [
+    "minres-mt-marion"
+  ],
+  "unexpected_documents": [],
+  "changed_documents": [],
+  "embedding_settings_match": true,
+  "missing_retained_chunks": [],
+  "unexpected_chunks": [],
+  "changed_retained_text": [],
+  "changed_vector_bytes": [],
+  "content_control_matches": true,
+  "byte_identical_vectors": true,
+  "semantic_equivalence_review": "not performed"
+}

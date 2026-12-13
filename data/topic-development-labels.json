@@ -1,0 +1,46 @@
+{
+  "status": "AI-proposed from manifest titles and documented source context; not human-reviewed",
+  "taxonomy": {
+    "policy": "Legal or regulatory obligations and official policy lists",
+    "supplier": "Commercial sourcing, partnership or supply arrangements",
+    "materials": "Mineral market and production statistics",
+    "operations": "Facility activity, process, audit, sustainability or due diligence reporting"
+  },
+  "development_families": [
+    "bmw-ganfeng-australia",
+    "bmw-battery-circularity",
+    "eu-battery-due-diligence"
+  ],
+  "labels": {
+    "livent-bmw-agreement-2021": "supplier",
+    "irma-livent-fenix-2022": "operations",
+    "eu-critical-raw-materials-2024-annex-i": "policy",
+    "lithium-usgs-2025": "materials",
+    "lithium-usgs-2025-statistics": "materials",
+    "bmw-ganfeng": "supplier",
+    "ganfeng-bmw": "supplier",
+    "minres-mt-marion": "operations",
+    "irma-fenix-audit": "operations",
+    "bmw-cobalt-rights": "operations",
+    "bmw-cobalt-transparency": "operations",
+    "basf-cobalt-launch": "operations",
+    "basf-cobalt-training-global": "operations",
+    "basf-cobalt-report": "operations",
+    "bmw-innovation-2022": "supplier",
+    "bmw-aesc-cells": "supplier",
+    "aesc-florence-2022": "operations",
+    "bmw-woodruff-groundbreaking": "operations",
+    "bmw-battery-cycle": "operations",
+    "redwood-bmw": "supplier",
+    "bmw-sk-tes": "supplier",
+    "sk-tes-netherlands": "operations",
+    "salzgitter-bmw": "supplier",
+    "salzgitter-salcos": "operations",
+    "ega-bmw-solar": "supplier",
+    "ega-bmw-extension": "supplier",
+    "bmw-rio-aluminium": "supplier",
+    "eu-batteries-original": "policy",
+    "eu-batteries-amendment": "policy",
+    "eu-cbam-original": "policy"
+  }
+}

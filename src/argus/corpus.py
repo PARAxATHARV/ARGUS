@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS postings (
     PRIMARY KEY (term, chunk_id)
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS topic_predictions (
+    version INTEGER NOT NULL REFERENCES versions(snapshot),
+    model_key TEXT NOT NULL,
+    prediction TEXT NOT NULL,
+    PRIMARY KEY (version, model_key)
+);
 """
 
 ACTIVE = """
@@ -159,7 +165,7 @@ class Corpus:
         if row and row["value"] != scope:
             raise ValueError("Use separate databases for fictional fixtures and research sources")
 
-    def ingest(self, entry: DocumentInput, encoder: Encoder) -> dict:
+    def ingest(self, entry: DocumentInput, encoder: Encoder, *, topic_classifier=None) -> dict:
         data, digest = read_document(entry)
         extraction_options = ("phase1-v1", entry.format, entry.html_selector, entry.csv_key)
         if entry.pdf_regions is not None:
@@ -174,14 +180,21 @@ class Corpus:
             self.check_scope(database, entry)
             current = self.current(database, entry.document_id)
             if current and tuple(current)[1:] == identity:
-                return {"status": "unchanged", "document_id": entry.document_id, "snapshot": self.latest(database)}
+                if topic_classifier is None or database.execute(
+                    "SELECT 1 FROM topic_predictions WHERE version=? AND model_key=?",
+                    (current["snapshot"], topic_classifier.key),
+                ).fetchone():
+                    return {"status": "unchanged", "document_id": entry.document_id, "snapshot": self.latest(database)}
             duplicate = self.identical(database, *identity)
 
         prepared: list[PreparedSpan] = []
         vectors: np.ndarray | None = None
         signatures: set[str] = set()
+        prediction = None
+        spans = parse_document(entry, data) if duplicate is None or topic_classifier is not None else []
+        if topic_classifier is not None:
+            prediction = topic_classifier.predict("\n".join(span.text for span in spans))
         if duplicate is None:
-            spans = parse_document(entry, data)
             signatures = shingle_set(spans)
             prepared = [
                 PreparedSpan(
@@ -210,6 +223,8 @@ class Corpus:
             database.execute("INSERT OR IGNORE INTO settings VALUES ('scope', ?)", (scope,))
             current = self.current(database, entry.document_id)
             if current and tuple(current)[1:] == identity:
+                if prediction is not None:
+                    self.store_topic(database, current["snapshot"], prediction)
                 return {"status": "unchanged", "document_id": entry.document_id, "snapshot": self.latest(database)}
             duplicate = self.identical(database, *identity)
             near = [] if duplicate else self.near_duplicates(database, entry, signatures)
@@ -221,6 +236,8 @@ class Corpus:
                  duplicate["snapshot"] if duplicate else None),
             )
             snapshot = inserted.lastrowid
+            if prediction is not None:
+                self.store_topic(database, snapshot, prediction)
             if duplicate:
                 return {"status": "duplicate", "document_id": entry.document_id, "snapshot": snapshot,
                         "canonical_document_id": duplicate["document_id"]}
@@ -234,6 +251,11 @@ class Corpus:
             self.publish_spans(database, snapshot, prepared, vectors)
             return {"status": "indexed", "document_id": entry.document_id, "snapshot": snapshot,
                     "chunks": len(vectors), "near_duplicates": near}
+
+    @staticmethod
+    def store_topic(database, version: int, prediction: dict):
+        database.execute("INSERT OR IGNORE INTO topic_predictions VALUES (?,?,?)",
+                         (version, prediction["model_key"], json.dumps(prediction, sort_keys=True)))
 
     @staticmethod
     def near_duplicates(database: sqlite3.Connection, entry: DocumentInput, shingles: set[str]) -> list[dict]:

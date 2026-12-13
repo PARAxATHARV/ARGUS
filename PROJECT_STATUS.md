@@ -114,3 +114,11 @@ The student published the validated ANN lock at f4b6b42 and restored UI dependen
 ## Phase 2 matched removal probe — recorded, audit pending
 
 The student supplied four text-only runs. Both removal runs accepted partial unverified drafts after recovering malformed submissions (one dropped finding each); missing co-owner withheld, generic gap present, retained agreement citation lacks Australian origin. None of four runs used checkpoint tools; retain default off. Full baseline second query used Ganfeng from earlier evidence. Source equivalence, full snapshot/control audit and independent review remain open; the baseline trace header is truncated. See [results](results/phase2/checkpoints-removal-student-summary.json) and [audit instructions](docs/phase2-checkpoints.md). Added read-only control audit and one fictional test; not yet executed. Next verify control corpus, then continue classification and graph coverage without claiming Phase 2 fully passed.
+
+## Phase 2 corpus control audit — passed on student Mac
+
+29 tests passed in 2.13 s. Full 30 documents/196 windows versus control 29 documents/195 windows; only minres-mt-marion removed. No retained document, text or vector changes; embedding settings match and retained vectors are byte identical. See [audit results](results/phase2/control-audit-student-summary.json). Semantic equivalence review and complete claim support are still pending; Phase 2 is not fully closed.
+
+## Phase 3 automatic topics — exploratory implementation pending tests
+
+Extend the existing statistical topic baseline with versioned learned predictions, snapshot backfill without re-embedding and optional atomic prediction during ingest. The 30 topic labels are AI-proposed, not independently reviewed. Development families are disjoint; materials has no held-out family in this pilot. See [topic guide](docs/phase3-topics.md). Next run regression tests and the local topic pilot, inspect errors and review labels. Transformer fine-tuning remains separate.
