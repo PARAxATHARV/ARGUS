@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapte
 from argus.agent import DEFAULT_MODEL, BoundedRun, Limits, RunStop, build_bounded_agent, local_model, run_bounded_agent
 from argus.corpus import Corpus
 from argus.embeddings import MiniLM
+from argus.ranking import MiniLMReranker, rerank_passages
 from argus.relationships import RelationshipIndex
 
 DATABASE = Path("artifacts/bmw-development/corpus.sqlite3")
@@ -68,6 +69,7 @@ class InvestigationRun(BoundedRun):
     snapshot: int
     as_of: date | None = None
     graph: RelationshipIndex | None = None
+    enable_reranker: bool = False
     model_cache: Path = MODEL_CACHE
     run_id: str = field(default_factory=lambda: uuid4().hex)
     evidence: dict[str, dict] = field(default_factory=dict)
@@ -77,6 +79,10 @@ class InvestigationRun(BoundedRun):
     @cached_property
     def encoder(self):
         return MiniLM(self.model_cache)
+
+    @cached_property
+    def reranker(self):
+        return MiniLMReranker(self.model_cache)
 
     async def search(self, strategy: Literal["bm25", "dense"], query: str, top_k: int) -> dict:
         self.check_open()
@@ -130,6 +136,26 @@ class InvestigationRun(BoundedRun):
                     status=result["status"], paths=[[s["assertion_id"] for s in path["steps"]] for path in paths],
                     references=list(evidence))
         return {**result, "paths": paths, "evidence": evidence}
+
+    async def rerank_evidence(self, query: str, references: list[str]) -> dict:
+        self.check_open()
+        if not self.enable_reranker:
+            return {"status": "reranker_unavailable"}
+        unknown = sorted(set(references) - self.evidence.keys())
+        if unknown:
+            self.record("rerank_rejected", references=unknown)
+            return {"status": "unseen_reference", "references": unknown}
+        passages = [{**self.evidence[ref], "reference": ref} for ref in dict.fromkeys(references)]
+        try:
+            ordered = await asyncio.to_thread(lambda: rerank_passages(query, passages, self.reranker))
+        except OSError:
+            self.record("reranker_unavailable")
+            return {"status": "reranker_unavailable", "hint": "Prepare the local relevance model first."}
+        self.check_open()
+        hits = [{"rank": i, "reference": hit["reference"], "evidence_id": hit["evidence_id"],
+                 "relevance_logit": hit["relevance_logit"]} for i, hit in enumerate(ordered, start=1)]
+        self.record("evidence_reranked", query=query, hits=hits)
+        return {"status": "ranked", "hits": hits}
 
     def retrieve(self, strategy, query, top_k):
         return self.corpus.retrieve(
@@ -225,6 +251,11 @@ def investigation_tools(run: InvestigationRun):
         """Find candidate relationship paths from an exact company or site name to an optional target name."""
         return await run.search_relationships(seed, target)
 
+    @tool
+    async def rerank_evidence(query: SearchText, references: Annotated[list[Reference], Field(min_length=1, max_length=12)]) -> dict:
+        """Rank passages already retrieved for a focused query. Use relevance to prioritize reading references."""
+        return await run.rerank_evidence(query, references)
+
     @tool(args_schema=DraftInput)
     async def submit_report(findings: list[Finding], gaps: list[Gap]) -> dict:
         """Submit the draft. Pass findings with claim and references fields, and list unresolved questions in gaps."""
@@ -233,6 +264,8 @@ def investigation_tools(run: InvestigationRun):
     tools = [search_lexical, search_semantic, read_evidence, submit_report]
     if run.graph is not None:
         tools.append(search_relationships)
+    if run.enable_reranker:
+        tools.append(rerank_evidence)
     for item in tools:
         item.handle_validation_error = explain_validation_error
     return tools
@@ -250,6 +283,7 @@ async def investigate(
     strategy: Literal["agent", "single-pass", "fixed"] = "agent", subquestions: tuple[str, ...] = (),
     context_tokens: int = CONTEXT_TOKENS,
     graph_generation: int | None = None, use_graph: bool = True,
+    enable_reranker: bool = False,
 ) -> dict:
     question = question.strip()
     if not 1 <= len(question) <= 1200:
@@ -262,13 +296,16 @@ async def investigate(
         raise ValueError("Fixed retrieval needs one to three nonempty subquestions of up to 400 characters.")
     if strategy != "fixed" and subquestions:
         raise ValueError("Only fixed retrieval takes predefined subquestions.")
+    if strategy != "agent" and enable_reranker:
+        raise ValueError("Only the adaptive investigator can rerank references during a run.")
     corpus = Corpus(db, read_only=True)
     pinned_snapshot = corpus.research_snapshot(snapshot)
     model = local_model(model_name, limits.seconds, num_ctx=context_tokens)
     graph = RelationshipIndex.open(corpus, pinned_snapshot, graph_generation) if use_graph and strategy == "agent" else None
     if graph_generation is not None and graph is None:
         raise ValueError(f"Graph generation {graph_generation} is unavailable for snapshot {pinned_snapshot}.")
-    run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, graph=graph, model_cache=model_cache, limits=limits)
+    run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, graph=graph, enable_reranker=enable_reranker,
+                           model_cache=model_cache, limits=limits)
     tools = investigation_tools(run)
     messages = [{"role": "user", "content": question}]
     policy = POLICY
@@ -276,6 +313,9 @@ async def investigate(
         policy += (" Use relationship search when you need a path between known companies or sites. Each graph "
                    "edge is an extracted candidate. Agreement edges identify parties without assigning their roles. "
                    "Inspect each source. A path does not prove a shipment or causal link.")
+    if enable_reranker:
+        policy += (" If several passages compete, use rerank_evidence with the current subquestion. Its order "
+                   "indicates relevance. Inspect all passages needed for a claim, including any bridge evidence.")
     reason = None
     if strategy != "agent":
         requests = [(question, 4)] if strategy == "single-pass" else [(item, 2) for item in subquestions]
@@ -315,6 +355,7 @@ async def investigate(
         "as_of": as_of.isoformat() if as_of else None, "model": model_name,
         "context_tokens": context_tokens,
         "graph_generation": graph.generation if graph is not None else None,
+        "reranker": MiniLMReranker.key if enable_reranker else None,
         "strategy": strategy, "reason": reason, "report": run.report, "events": run.events,
     }
 

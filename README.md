@@ -29,4 +29,6 @@ Use `uv run --offline --frozen argus query --question 'What lithium products did
 
 The [relationship retrieval guide](docs/phase3-relationships.md) shows how to index entity mentions and candidate relationships, inspect graph paths with exact source excerpts, and let the investigator choose graph search.
 
+The [retrieval comparison guide](docs/phase3-retrieval.md) covers lexical and dense fusion, optional local reranking and passage coverage checks.
+
 Use `git pull --ff-only` from the ARGUS checkout to get the latest published changes on `main`.

@@ -106,9 +106,13 @@ def run_corpus(args: argparse.Namespace) -> int:
     from argus.corpus import Corpus
     from argus.embeddings import MiniLM
     from argus.ingestion import manifest_entries
+    from argus.ranking import MiniLMReranker, retrieve_strategies
 
     if args.command == "prepare-embeddings":
         print(MiniLM(args.model_cache, prepare=True).key)
+        return 0
+    if args.command == "prepare-reranker":
+        print(MiniLMReranker(args.model_cache, prepare=True).key)
         return 0
     if args.command == "topic-baseline":
         from argus.topics import topic_baseline
@@ -127,23 +131,38 @@ def run_corpus(args: argparse.Namespace) -> int:
     if args.command == "evidence":
         print(json.dumps(corpus.inspect(args.id), indent=2))
         return 0
-    strategies = [args.strategy] if args.command == "retrieve" else ["bm25", "dense"]
-    snapshot = args.snapshot
-    for strategy in strategies:
-        encoder = MiniLM(args.model_cache) if strategy == "dense" else None
-        result = corpus.retrieve(
-            args.question, strategy, encoder=encoder, snapshot=snapshot, as_of=args.as_of, top_k=args.top_k
-        )
-        snapshot = result["snapshot"]
+    strategies = (args.strategy,) if args.command == "retrieve" else args.strategies
+    encoder = MiniLM(args.model_cache) if set(strategies) & {"dense", "rrf", "rerank"} else None
+    try:
+        reranker = MiniLMReranker(args.model_cache) if "rerank" in strategies else None
+    except OSError as exc:
+        raise ValueError("The local relevance model could not load. Run argus prepare-reranker first.") from exc
+    for result in retrieve_strategies(
+        corpus, args.question, strategies, encoder=encoder, reranker=reranker,
+        snapshot=args.snapshot, as_of=args.as_of, top_k=args.top_k, candidate_k=args.candidate_k,
+    ):
         print(json.dumps(result, ensure_ascii=False))
     return 0
 
 
+def parse_strategies(value: str) -> tuple[str, ...]:
+    from argus.ranking import STRATEGIES
+
+    names = tuple(name.strip() for name in value.split(","))
+    if set(names) - set(STRATEGIES) or len(names) != len(set(names)):
+        raise argparse.ArgumentTypeError("Choose distinct strategies from bm25,dense,rrf,rerank.")
+    return names
+
+
 def corpus_commands(commands):
+    from argus.ranking import DEFAULT_CANDIDATE_K, STRATEGIES
+
     database = Path("artifacts/phase1/corpus.sqlite3")
     cache = Path("artifacts/models")
     prepare = commands.add_parser("prepare-embeddings", help="Download the pinned MiniLM model once")
     prepare.add_argument("--model-cache", type=Path, default=cache)
+    reranker = commands.add_parser("prepare-reranker", help="Download the pinned passage relevance model")
+    reranker.add_argument("--model-cache", type=Path, default=cache)
 
     ingest = commands.add_parser("ingest", help="Index a local JSONL document manifest")
     ingest.add_argument("--manifest", type=Path, required=True)
@@ -155,19 +174,46 @@ def corpus_commands(commands):
     evidence.add_argument("--db", type=Path, default=database)
 
     retrieve = commands.add_parser("retrieve", help="Return cited passages from one retrieval strategy")
-    retrieve.add_argument("--strategy", choices=("bm25", "dense"), required=True)
-    compare = commands.add_parser("compare", help="Run BM25 and exact dense search on the same snapshot")
+    retrieve.add_argument("--strategy", choices=STRATEGIES, required=True)
+    compare = commands.add_parser("compare", help="Compare ranked evidence on the same snapshot")
+    compare.add_argument("--strategies", type=parse_strategies, default=("bm25", "dense"))
     for command in (retrieve, compare):
         command.add_argument("--question", required=True)
         command.add_argument("--snapshot", type=int)
         command.add_argument("--as-of", type=date.fromisoformat)
         command.add_argument("--top-k", type=int, default=5)
+        command.add_argument("--candidate-k", type=int, default=DEFAULT_CANDIDATE_K,
+                             help="Per-retriever window depth for fusion and reranking")
         command.add_argument("--db", type=Path, default=database)
         command.add_argument("--model-cache", type=Path, default=cache)
 
     classify = commands.add_parser("topic-baseline", help="Evaluate a TF-IDF/logistic-regression topic model")
     classify.add_argument("--train", type=Path, required=True)
     classify.add_argument("--dev", type=Path, required=True)
+
+    evaluate = commands.add_parser("retrieval-checks", help="Run the development passage coverage checks")
+    evaluate.add_argument("--cases", type=Path, default=Path("data/development-retrieval-checks.jsonl"))
+    evaluate.add_argument("--db", type=Path, default=Path("artifacts/bmw-development/corpus.sqlite3"))
+    evaluate.add_argument("--model-cache", type=Path, default=cache)
+    evaluate.add_argument("--snapshot", type=int)
+    evaluate.add_argument("--top-k", type=int, default=5)
+    evaluate.add_argument("--candidate-k", type=int, default=DEFAULT_CANDIDATE_K)
+
+
+def run_retrieval_checks(args: argparse.Namespace) -> int:
+    from argus.corpus import Corpus
+    from argus.embeddings import MiniLM
+    from argus.ranking import MiniLMReranker
+    from argus.retrieval_eval import evaluate_retrieval, load_checks
+
+    cases = load_checks(args.cases)
+    corpus = Corpus(args.db, read_only=True)
+    payload = evaluate_retrieval(
+        corpus, cases, encoder=MiniLM(args.model_cache), reranker=MiniLMReranker(args.model_cache),
+        snapshot=args.snapshot, top_k=args.top_k, candidate_k=args.candidate_k,
+    )
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
 
 
 def run_investigation(args: argparse.Namespace) -> int:
@@ -185,6 +231,7 @@ def run_investigation(args: argparse.Namespace) -> int:
         strategy=args.strategy, subquestions=tuple(args.subquestion),
         context_tokens=config.get("context_tokens", CONTEXT_TOKENS),
         graph_generation=args.graph_generation, use_graph=not args.no_graph,
+        enable_reranker=args.rerank,
     ))
     result["model_digest"] = artifact["digest"]
     trace = write_trace(result, args.trace_dir)
@@ -298,6 +345,7 @@ def main() -> int:
     query.add_argument("--trace-dir", type=Path, default=Path("artifacts/investigations"))
     query.add_argument("--strategy", choices=("agent", "single-pass", "fixed"), default="agent")
     query.add_argument("--subquestion", action="append", default=[], help="Predefine a fixed retrieval query")
+    query.add_argument("--rerank", action="store_true", help="Expose local relevance ranking over retrieved references")
     graph_options = query.add_mutually_exclusive_group()
     graph_options.add_argument("--graph-generation", type=int, help="Pin a relationship index for the corpus snapshot")
     graph_options.add_argument("--no-graph", action="store_true", help="Run the investigator with lexical and dense tools")
@@ -315,6 +363,8 @@ def main() -> int:
             return asyncio.run(phase_zero(args))
         if args.command == "query":
             return run_investigation(args)
+        if args.command == "retrieval-checks":
+            return run_retrieval_checks(args)
         if args.command in {"prepare-verifier", "check-draft"}:
             return run_verifier(args)
         if args.command in {"prepare-ner", "graph-build", "graph-search", "graph-mentions"}:

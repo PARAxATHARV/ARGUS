@@ -31,4 +31,4 @@ When a graph exists for the selected snapshot, `argus query` exposes `search_rel
 
 Entities are linked through [explicit aliases](../data/development-entity-aliases.json) or exact normalized names. An ambiguous seed returns the available names. DistilBERT was trained on general newswire entities. Facility boundaries and corporate aliases still need domain review. The date cutoff covers source publication. No inferred ownership or contract validity interval is applied.
 
-This build covers selected windows. New source snapshots need a graph build before the investigator can use relationship retrieval on them. Reviewed extraction labels, topic classification, reranking and approximate-index evaluation are pending.
+This build covers selected windows. New source snapshots need a graph build before the investigator can use relationship retrieval on them. See the [fusion and reranking checks](phase3-retrieval.md) for comparisons with passage search. Reviewed extraction labels, topic classification and approximate-index evaluation are pending.

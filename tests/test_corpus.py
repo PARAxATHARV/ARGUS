@@ -372,6 +372,33 @@ def test_graph_paths_retain_direction_sources_and_snapshot_constraints(tmp_path)
     assert graph.search("Motor Group", target="Ridge Metals", depth=3) == answer
 
 
+def test_agent_reranks_only_visible_references_without_changing_citations(tmp_path):
+    source = tmp_path / "release.html"
+    source.write_text("<main><p>Graphite.</p></main>", encoding="utf-8")
+    path = tmp_path / "corpus.sqlite3"
+    Corpus(path).ingest(entry(source, split="development"), FixtureEncoder())
+    run = InvestigationRun(Corpus(path, read_only=True), 1, enable_reranker=True)
+
+    class Judge:
+        def scores(self, query, passages):
+            assert query == "Which material?" and passages == ["Graphite."]
+            return [1.0]
+
+    run.reranker = Judge()
+    tools = {item.name: item for item in investigation_tools(run)}
+
+    async def verify_rerank():
+        rejected = await tools["rerank_evidence"].ainvoke({"query": "Which material?", "references": ["E1"]})
+        assert rejected["status"] == "unseen_reference"
+        await tools["search_lexical"].ainvoke({"query": "graphite"})
+        original = run.evidence["E1"].copy()
+        result = await tools["rerank_evidence"].ainvoke({"query": "Which material?", "references": ["E1"]})
+        assert result["hits"][0]["evidence_id"] == original["evidence_id"]
+        assert run.evidence["E1"] == original
+
+    asyncio.run(verify_rerank())
+
+
 def test_manifest_paths_and_topic_baseline(tmp_path):
     records = []
     for number, (split, topic, text) in enumerate((
