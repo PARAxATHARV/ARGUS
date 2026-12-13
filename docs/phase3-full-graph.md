@@ -33,3 +33,16 @@ relation annotation remains pending.
 Test scope: the new fictional regression checks bounded partial work, resume,
 cache reuse, no partial graph publication, source revisions, immutable previous
 generation and model-digest invalidation. The assistant has not executed it.
+
+## Student smoke runs and rejection diagnostics
+
+31 tests passed in 1.46 s. Two batches cached 10 then 20 windows, reusing 10 on the second invocation. Cumulative mentions 141 then 251; proposals 4 then 5, all rejected. No generation published. See [measurements](../results/phase3/full-graph-smoke-student-summary.json). The first 20 windows are not a representative extraction sample. No recall/precision claims are justified.
+
+New successful window results retain proposal-level grounding diagnostics, without changing acceptance rules or the cache key. Existing cache rows remain readable; their original rejected proposals were not stored. A read-only local diagnostic replays only rejected legacy windows with their cached NER mentions and explicitly distinguishes replay from original results:
+
+```bash
+uv run --offline --frozen --group ann --group ui python -m argus.graph_diagnostics \
+  --snapshot 32 --output artifacts/graph-diagnostics/smoke-01.json
+```
+
+The full diagnostic contains local source excerpts; do not commit it. The terminal prints counts and reason categories. After inspection, resume extraction with the existing all-windows command; use the same config to reuse cached work. Keep the existing graph until complete extraction. The new diagnostic test has not yet been executed by the assistant.

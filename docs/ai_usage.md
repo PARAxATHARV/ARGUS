@@ -37,3 +37,5 @@ Student supplied four matched text-only development runs. ChatGPT recorded obser
 The student supplied a successful control audit (29 tests passed, byte-identical retained vectors). ChatGPT transcribed the audit, authored provisional topic annotations from existing source descriptions, and extended the statistical classifier, ingestion metadata, backfill and tests. The annotations are not human-reviewed labels and the new implementation has not been run by ChatGPT. Independent review and actual model results remain pending.
 
 Student supplied topic pilot output (30 tests passed, 30 predictions stored, 3/9 correct). ChatGPT recorded the failure, authored a resumable full-corpus extraction cache and fictional tests, and documented limitations. No new graph tests or live extraction executed by ChatGPT; student verification and independent annotations pending.
+
+Student ran 31 passing tests and two real model batches. ChatGPT recorded actual measurements and added proposal-level diagnostics and bounded read-only replay of legacy rejected windows, preserving extraction criteria and cache compatibility. New test not executed by ChatGPT; local review pending.

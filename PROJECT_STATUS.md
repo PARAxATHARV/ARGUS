@@ -130,3 +130,7 @@ Extend the existing statistical topic baseline with versioned learned prediction
 ## Phase 3 full graph experiment — implementation pending verification
 
 Added all-active-canonical-window NER and structured extraction, resumable per-window cache, reuse on later snapshots with identical configuration, and atomic publication only after complete coverage. Existing selected-window graph unchanged. New fictional regression not executed by assistant. Next run tests and bounded smoke run, then complete extraction and evaluate reviewed examples. Production automatic graph publication on ingestion remains open.
+
+## Phase 3 full graph smoke — student execution recorded
+
+31 tests passed; two batches processed 20/196 windows, reused 10 on second run, 251 cumulative mentions and five proposals all rejected. No new graph generation published. Recorded [measurements](results/phase3/full-graph-smoke-student-summary.json). Added proposal diagnostics for new cache rows and read-only bounded replay for legacy rejected windows. Grounding criteria unchanged; existing cache retained. Diagnostic test and replay pending student verification. Complete extraction, semantic review, independent metrics and production incremental integration remain open.

@@ -10,8 +10,9 @@ from argus.agent import local_model
 from argus.corpus import ACTIVE, CANDIDATES, Corpus
 from argus.ingestion import stable_id
 from argus.ner import MODEL_ID as NER_ID, MODEL_REVISION as NER_REVISION, DistilBertNER
-from argus.relation_extraction import EXTRACTOR_VERSION, PROMPT, Extraction, ground_relation
+from argus.relation_extraction import EXTRACTOR_VERSION, PROMPT, Extraction
 from argus.relationships import alias_index, graph_build, publish_graph
+from argus.relation_diagnostics import inspect_proposal
 
 CACHE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS graph_window_cache (
@@ -66,16 +67,10 @@ async def extract_window(window, ner, model, aliases):
             "evidence": text, "mentions": [{"text": hit["text"], "label": hit["label"]} for hit in hits],
         }, ensure_ascii=False))])
     extracted = Extraction.model_validate_json(result.content)
-    edges = []
-    rejected = 0
-    for candidate in extracted.relations:
-        edge = ground_relation(window, candidate, aliases)
-        if edge is None:
-            rejected += 1
-        else:
-            edges.append(edge)
-    return {"mentions": mentions, "edges": edges, "rejected": rejected,
-            "proposed": len(extracted.relations)}
+    diagnostics = [inspect_proposal(window, candidate, aliases) for candidate in extracted.relations]
+    edges = [item["assertion"] for item in diagnostics if item["assertion"] is not None]
+    return {"mentions": mentions, "edges": edges, "rejected": len(diagnostics) - len(edges),
+            "proposed": len(diagnostics), "proposal_diagnostics": diagnostics}
 
 
 async def build_full_graph(corpus: Corpus, snapshot: int, aliases: list[dict],

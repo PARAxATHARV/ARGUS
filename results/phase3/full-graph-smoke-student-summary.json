@@ -1,0 +1,40 @@
+{
+  "source": "Student Mac terminal transcript; no independent database access",
+  "commit": "5ed9eb53c29c7511026fd338362cf945f664b522cfd808ca68d98c01e93f6e4b",
+  "tests": {
+    "passed": 31,
+    "seconds": 1.46
+  },
+  "snapshot": 32,
+  "windows": 196,
+  "config_key": "0820b317561ef9d0dd87d5f59d7f66068e4b8c93ed6225cf6153943dc251566d",
+  "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "ner_revision": "dfa2838a127384aabb82ed7719e16dab84c42a2a",
+  "runs": [
+    {
+      "status": "partial_cache_only",
+      "generation": null,
+      "completed_windows": 10,
+      "reused_windows": 0,
+      "new_windows": 10,
+      "mentions": 141,
+      "assertions": 0,
+      "proposed_candidates": 4,
+      "rejected_candidates": 4,
+      "elapsed_seconds": 33.33340904198121
+    },
+    {
+      "status": "partial_cache_only",
+      "generation": null,
+      "completed_windows": 20,
+      "reused_windows": 10,
+      "new_windows": 10,
+      "mentions": 251,
+      "assertions": 0,
+      "proposed_candidates": 5,
+      "rejected_candidates": 5,
+      "elapsed_seconds": 18.89677837502677
+    }
+  ],
+  "limitations": "First 20 windows are ordered by document and chunk ID, not representative. Mention counts are not accuracy. Original rejected proposals absent from v1 records. No full graph published."
+}
