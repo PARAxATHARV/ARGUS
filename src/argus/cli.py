@@ -237,6 +237,7 @@ def run_investigation(args: argparse.Namespace) -> int:
         context_tokens=config.get("context_tokens", CONTEXT_TOKENS),
         graph_generation=args.graph_generation, use_graph=not args.no_graph,
         enable_reranker=args.rerank, enable_checkpoints=args.checkpoints,
+        enable_enhanced_search=args.enhanced_search,
     ))
     result["model_digest"] = artifact["digest"]
     trace = write_trace(result, args.trace_dir)
@@ -375,6 +376,7 @@ def main() -> int:
     query.add_argument("--subquestion", action="append", default=[], help="Predefine a fixed retrieval query")
     query.add_argument("--rerank", action="store_true", help="Expose local relevance ranking over retrieved references")
     query.add_argument("--checkpoints", action="store_true", help="Experimental unverified candidate diagnostics")
+    query.add_argument("--enhanced-search", action="store_true", help="Expose hybrid retrieval with optional source-format scope")
     graph_options = query.add_mutually_exclusive_group()
     graph_options.add_argument("--graph-generation", type=int, help="Pin a relationship index for the corpus snapshot")
     graph_options.add_argument("--no-graph", action="store_true", help="Run the investigator with lexical and dense tools")

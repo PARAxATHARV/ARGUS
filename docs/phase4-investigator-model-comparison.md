@@ -41,3 +41,7 @@ Do not spend further engineering cycles solely on quote-format fixes. Select a
 candidate based on real claim quality and resource limits, then assess graph
 extraction and pursue actual reviewed domain NLI training data and fine-tuning.
 Two new fictional tests authored, not executed by assistant.
+
+## Student result
+
+46 tests passed in 2.27 s. Both models completed four expected cited evidence sets out of eight, mean coverage 56.25%. 4B accepted 8/8 drafts; 9B 7/8 with one deadline. 9B avoided the Livent/Arcadium mix-up but neither resolved date cases or cited the requested CSV. 9B total 306.076 s vs 181.468 s. See [measurements](../results/phase4/investigator-model-student-summary.json). Next compare [enhanced adaptive retrieval](phase4-enhanced-retrieval.md); keep model defaults unchanged.

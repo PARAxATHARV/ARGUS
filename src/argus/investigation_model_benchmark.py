@@ -43,6 +43,8 @@ def summarize_case(check, result, corpus, elapsed):
         "model_calls": sum(e["event"] == "model_call" for e in events),
         "tool_calls": sum(e["event"] == "tool_call" for e in events),
         "search_calls": len(searches),
+        "hybrid_search_calls": sum(e.get("strategy") == "rrf" for e in searches),
+        "source_scoped_calls": sum(e.get("source_format") is not None for e in searches),
         "graph_calls": sum(e["event"] == "graph_search" for e in events),
         "repeated_searches": sum(e["event"] == "search_repeated" for e in events),
         "tool_errors": sum(e["event"] in {"tool_error", "tool_denied"} for e in events),
@@ -70,6 +72,8 @@ def summarize(rows):
         "model_calls": sum(r["model_calls"] for r in rows),
         "tool_calls": sum(r["tool_calls"] for r in rows),
         "tool_errors": sum(r["tool_errors"] for r in rows),
+        "hybrid_search_calls": sum(r.get("hybrid_search_calls", 0) for r in rows),
+        "source_scoped_calls": sum(r.get("source_scoped_calls", 0) for r in rows),
         "median_seconds": median(timings),
         "p95_seconds_nearest_rank": timings[(95 * len(timings) + 99) // 100 - 1],
         "semantic_accuracy": None,
@@ -77,7 +81,8 @@ def summarize(rows):
 
 
 async def run_cases(checks, corpus, *, db, snapshot, graph_generation, model_name,
-                    model_digest, context_tokens, limits, model_cache, trace_dir):
+                    model_digest, context_tokens, limits, model_cache, trace_dir,
+                    enhanced_search=False):
     rows = []
     for check in checks:
         start = perf_counter()
@@ -86,7 +91,7 @@ async def run_cases(checks, corpus, *, db, snapshot, graph_generation, model_nam
             model_name=model_name, model_cache=model_cache, limits=limits,
             strategy="agent", context_tokens=context_tokens,
             graph_generation=graph_generation, use_graph=True,
-            enable_reranker=False, enable_checkpoints=False,
+            enable_reranker=False, enable_checkpoints=False, enable_enhanced_search=enhanced_search,
         )
         elapsed = perf_counter() - start
         result["model_digest"] = model_digest
@@ -106,6 +111,7 @@ def main():
     parser.add_argument("--model-cache", type=Path, default=Path("artifacts/models"))
     parser.add_argument("--model", choices=("qwen3.5:4b", "qwen3.5:9b"), required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--enhanced-search", action="store_true")
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("Choose a new benchmark output path")
@@ -130,6 +136,7 @@ def main():
         model_name=args.model, model_digest=artifact["digest"], context_tokens=context_tokens,
         limits=limits, model_cache=args.model_cache,
         trace_dir=args.output.parent / (args.output.stem + "-traces"),
+        enhanced_search=args.enhanced_search,
     ))
     after = residency()
     payload = {
@@ -139,6 +146,7 @@ def main():
         "snapshot": snapshot, "graph_generation": args.graph_generation,
         "context_tokens": context_tokens, "limits": asdict(limits),
         "strategy": "agent", "reranker": False, "checkpoints": False,
+        "enhanced_search": args.enhanced_search,
         "checks_sha256": digest([c.model_dump(mode="json") for c in checks]),
         "elapsed_seconds": perf_counter() - started,
         "ollama_residency_before": before, "ollama_residency_after": after,

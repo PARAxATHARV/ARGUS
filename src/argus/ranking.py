@@ -93,6 +93,7 @@ def retrieve_strategies(
     corpus: Corpus, question: str, strategies: tuple[str, ...], *, encoder: Encoder | None = None,
     reranker: PassageReranker | None = None, top_k: int = 5, candidate_k: int = DEFAULT_CANDIDATE_K,
     snapshot: int | None = None, as_of: date | None = None, deduplicate_baselines: bool = False,
+    source_format: str | None = None,
 ) -> list[dict]:
     if not strategies or set(strategies) - set(STRATEGIES) or len(strategies) != len(set(strategies)):
         raise ValueError("Choose distinct strategies from bm25, dense, rrf, rerank.")
@@ -106,7 +107,9 @@ def retrieve_strategies(
     results = {}
     for strategy in ("bm25", "dense"):
         if fusion or strategy in strategies:
-            result = corpus.retrieve(question, strategy, encoder=encoder, top_k=depth, snapshot=snapshot, as_of=as_of)
+            scope = {"source_format": source_format} if source_format is not None else {}
+            result = corpus.retrieve(question, strategy, encoder=encoder, top_k=depth,
+                                     snapshot=snapshot, as_of=as_of, **scope)
             snapshot = result["snapshot"]
             results[strategy] = result
     if fusion:

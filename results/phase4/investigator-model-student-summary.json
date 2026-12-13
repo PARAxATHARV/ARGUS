@@ -1,0 +1,166 @@
+{
+  "source": "Student terminal transcript; raw trace and database not independently read",
+  "implementation_commit": "eeb9ca2f406fd8537930119679069a3bd348ca2e243c7a2f12608007c4d89ee7",
+  "tests": {
+    "passed": 46,
+    "seconds": 2.27
+  },
+  "snapshot": 32,
+  "graph_generation": 5,
+  "checks_sha256": "3513ec65ab499b6ab3814108caa47c8ba5316773b20a5174606fa46d50f4319f",
+  "context_tokens": 6144,
+  "limits": {
+    "model_calls": 8,
+    "tool_calls": 12,
+    "seconds": 90
+  },
+  "runs": [
+    {
+      "model": "qwen3.5:4b",
+      "digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+      "elapsed_seconds": 181.46751837502234,
+      "residency_bytes": 4429059600,
+      "accepted_drafts": 8,
+      "complete_cited_evidence_sets": 4,
+      "mean_cited_evidence_coverage": 0.5625,
+      "model_calls": 35,
+      "tool_calls": 30,
+      "tool_errors": 0,
+      "median_seconds": 20.085172395512927,
+      "p95_seconds": 42.967286041006446,
+      "cases": [
+        {
+          "case_id": "livent-agreement",
+          "run_id": "aa1e5ed9c8b8466bb663da0303c05f14",
+          "elapsed_seconds": 20.331085707992315,
+          "coverage": 1,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "fenix-location",
+          "run_id": "2f16fee37c3640d0923b589e312d3d38",
+          "elapsed_seconds": 12.518957416061312,
+          "coverage": 1,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "mt-marion-chain",
+          "run_id": "43215c7718e34359a273b8fff1dc9d5e",
+          "elapsed_seconds": 20.785679874941707,
+          "coverage": 1,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "battery-original-date",
+          "run_id": "d26ff423e43045b8b8366ed18aa79fc5",
+          "elapsed_seconds": 42.967286041006446,
+          "coverage": 0,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "battery-amended-date",
+          "run_id": "92ee6059e4c94eb3a71c0dacc6fb1961",
+          "elapsed_seconds": 10.069206958054565,
+          "coverage": 0,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "usgs-csv-2024-imports",
+          "run_id": "3ecc1fe249c141af92829b3415815126",
+          "elapsed_seconds": 19.83925908303354,
+          "coverage": 0,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "fenix-dependent",
+          "run_id": "dbbe1fff49c8461384a8604f038001a4",
+          "elapsed_seconds": 40.50992591702379,
+          "coverage": 1,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "mt-marion-dependent",
+          "run_id": "0b6f58038a48437e99c44d29bc23118e",
+          "elapsed_seconds": 14.410145458066836,
+          "coverage": 0.5,
+          "reason": "draft_accepted"
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:9b",
+      "digest": "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911",
+      "elapsed_seconds": 306.07595658302307,
+      "residency_bytes": 8210782692,
+      "accepted_drafts": 7,
+      "complete_cited_evidence_sets": 4,
+      "mean_cited_evidence_coverage": 0.5625,
+      "model_calls": 38,
+      "tool_calls": 36,
+      "tool_errors": 0,
+      "median_seconds": 28.965486312517896,
+      "p95_seconds": 90.0320064999396,
+      "cases": [
+        {
+          "case_id": "livent-agreement",
+          "run_id": "9a8078e0fe4842eabe19621328fcaab5",
+          "elapsed_seconds": 22.901927749975584,
+          "coverage": 1,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "fenix-location",
+          "run_id": "69606572616c4958bcb697386ff94099",
+          "elapsed_seconds": 17.186199874966405,
+          "coverage": 1,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "mt-marion-chain",
+          "run_id": "4d2ada85f7284145be7e4af37d1bb59a",
+          "elapsed_seconds": 18.888645707978867,
+          "coverage": 1,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "battery-original-date",
+          "run_id": "a9b3b789fb0e468e8a849795dd5bf5ba",
+          "elapsed_seconds": 66.87865587498527,
+          "coverage": 0,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "battery-amended-date",
+          "run_id": "4b0efdc2dedf49c2aabdcc5f56dd7797",
+          "elapsed_seconds": 90.0320064999396,
+          "coverage": 0,
+          "reason": "deadline"
+        },
+        {
+          "case_id": "usgs-csv-2024-imports",
+          "run_id": "b4144a1b46b64ca59ab47dfde6d29a20",
+          "elapsed_seconds": 26.498005499946885,
+          "coverage": 0,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "fenix-dependent",
+          "run_id": "5a68db28bd7f471398022681ec6d7759",
+          "elapsed_seconds": 32.208183750044554,
+          "coverage": 1,
+          "reason": "draft_accepted"
+        },
+        {
+          "case_id": "mt-marion-dependent",
+          "run_id": "e8bb86a077a645518c7125e7f56c8078",
+          "elapsed_seconds": 31.432967125088908,
+          "coverage": 0.5,
+          "reason": "draft_accepted"
+        }
+      ]
+    }
+  ],
+  "qualitative_review": "9B avoids mixing Livent and Arcadium in Fenix-dependent draft. Both miss original regulation date, 4B cites outdated date from amendment and 9B times out. Both cite PDF not requested CSV, despite matching numerical reference value. Both repeat unsupported Australian-origin qualifier. Same cited evidence-group coverage. Exact citation support not independently reviewed.",
+  "decision": "Keep 4B as existing efficient investigator default; retain 9B as serious development candidate. Improve retrieval capability, not validation workarounds.",
+  "limitations": "One run per case, quantization not matched, residency not peak, source-group literal match is coverage proxy, not semantic accuracy. No verified reports."
+}

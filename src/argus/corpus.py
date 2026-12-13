@@ -312,7 +312,10 @@ class Corpus:
     def retrieve(
         self, question: str, strategy: Literal["bm25", "dense"], *, encoder: Encoder | None = None,
         top_k: int = 5, snapshot: int | None = None, as_of: date | None = None,
+        source_format: Literal["pdf", "html", "csv"] | None = None,
     ) -> dict:
+        if source_format not in (None, "pdf", "html", "csv"):
+            raise ValueError("Unsupported source format")
         if not question.strip() or not 1 <= top_k <= 100:
             raise ValueError("Provide a nonempty question and top-k between 1 and 100")
         if strategy not in ("bm25", "dense"):
@@ -326,6 +329,9 @@ class Corpus:
                 raise ValueError(f"Snapshot must be between 0 and {head}")
             params = (pinned, day, day)
             rows = {row["chunk_id"]: row for row in database.execute(ACTIVE + CANDIDATES, params)}
+            if source_format is not None:
+                rows = {key: row for key, row in rows.items()
+                        if json.loads(row["metadata"])["format"] == source_format}
             if strategy == "dense":
                 if encoder is None:
                     raise ValueError("Dense retrieval requires the configured encoder")
@@ -360,6 +366,8 @@ class Corpus:
                 "JOIN spans s USING (evidence_id) JOIN canonical a ON a.snapshot = s.version WHERE term = ?",
                 (*params, term),
             ).fetchall()
+            # A scoped query has its own eligible population and document frequencies.
+            postings = [hit for hit in postings if hit["chunk_id"] in rows]
             for hit in postings:
                 chunk_id = hit["chunk_id"]
                 weight = bm25(hit["tf"], len(postings), len(rows), rows[chunk_id]["word_count"], average)

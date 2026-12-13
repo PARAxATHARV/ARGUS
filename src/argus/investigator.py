@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapte
 from argus.agent import DEFAULT_MODEL, BoundedRun, Limits, RunStop, build_bounded_agent, local_model, run_bounded_agent
 from argus.corpus import Corpus
 from argus.embeddings import MiniLM
-from argus.ranking import MiniLMReranker, rerank_passages
+from argus.ranking import MiniLMReranker, rerank_passages, retrieve_strategies
 from argus.relationships import RelationshipIndex
 
 DATABASE = Path("artifacts/bmw-development/corpus.sqlite3")
@@ -70,11 +70,12 @@ class InvestigationRun(BoundedRun):
     as_of: date | None = None
     graph: RelationshipIndex | None = None
     enable_reranker: bool = False
+    enable_enhanced_search: bool = False
     model_cache: Path = MODEL_CACHE
     run_id: str = field(default_factory=lambda: uuid4().hex)
     evidence: dict[str, dict] = field(default_factory=dict)
     references: dict[str, str] = field(default_factory=dict)
-    searched: set[tuple[str, str, int]] = field(default_factory=set)
+    searched: set[tuple[str, str, int, str | None]] = field(default_factory=set)
     candidates: dict[int, Finding] = field(default_factory=dict)
     candidate_serial: int = 0
 
@@ -127,14 +128,18 @@ class InvestigationRun(BoundedRun):
     def reranker(self):
         return MiniLMReranker(self.model_cache)
 
-    async def search(self, strategy: Literal["bm25", "dense"], query: str, top_k: int) -> dict:
+    async def search(self, strategy: Literal["bm25", "dense", "rrf"], query: str, top_k: int,
+                     source_format: Literal["pdf", "html", "csv"] | None = None) -> dict:
         self.check_open()
-        request = (strategy, " ".join(query.casefold().split()), top_k)
+        if (strategy == "rrf" or source_format is not None) and not self.enable_enhanced_search:
+            raise ValueError("Enhanced search is not enabled for this investigation")
+        request = (strategy, " ".join(query.casefold().split()), top_k, source_format)
         if request in self.searched:
             self.record("search_repeated", strategy=strategy, query=query)
             return {"status": "repeated_query", "hint": "Use the earlier hits or search for a different fact."}
         self.searched.add(request)
-        result = await asyncio.to_thread(self.retrieve, strategy, query, top_k)
+        scope = {"source_format": source_format} if source_format is not None else {}
+        result = await asyncio.to_thread(self.retrieve, strategy, query, top_k, **scope)
         self.check_open()
         hits = []
         for hit in result["hits"]:
@@ -142,10 +147,17 @@ class InvestigationRun(BoundedRun):
             hits.append({"reference": reference, **{k: hit[k] for k in (
                 "evidence_id", "rank", "document_id", "publication_date", "source_url", "anchor", "text",
             )}})
-        self.record("search", strategy=strategy, query=query, hits=[{
+        if self.enable_enhanced_search:
+            for hit in hits:
+                citation = self.evidence[hit["reference"]]
+                original = self.corpus.inspect(citation["evidence_id"], snapshot=self.snapshot, as_of=self.as_of)
+                hit.update(title=original["metadata"]["title"], format=original["metadata"]["format"])
+            self.check_open()
+        self.record("search", strategy=strategy, query=query, source_format=source_format, hits=[{
             "reference": hit["reference"], "evidence_id": hit["evidence_id"],
             "document_id": hit["document_id"], "rank": hit["rank"],
-        } for hit in hits])
+            "span_start": original_hit["span_start"], "span_end": original_hit["span_end"],
+        } for hit, original_hit in zip(hits, result["hits"], strict=True)])
         return {"status": "found" if hits else "no_matches", "snapshot": self.snapshot, "hits": hits}
 
     def register_evidence(self, hit: dict) -> str:
@@ -200,10 +212,16 @@ class InvestigationRun(BoundedRun):
         self.record("evidence_reranked", query=query, hits=hits)
         return {"status": "ranked", "hits": hits}
 
-    def retrieve(self, strategy, query, top_k):
+    def retrieve(self, strategy, query, top_k, source_format=None):
+        scope = {"source_format": source_format} if source_format is not None else {}
+        if strategy == "rrf":
+            return retrieve_strategies(
+                self.corpus, query, ("rrf",), encoder=self.encoder, top_k=top_k,
+                candidate_k=20, snapshot=self.snapshot, as_of=self.as_of, **scope,
+            )[0]
         return self.corpus.retrieve(
             query, strategy, encoder=self.encoder if strategy == "dense" else None,
-            top_k=top_k, snapshot=self.snapshot, as_of=self.as_of,
+            top_k=top_k, snapshot=self.snapshot, as_of=self.as_of, **scope,
         )
 
     async def read(self, reference: str) -> dict:
@@ -286,6 +304,13 @@ def investigation_tools(run: InvestigationRun, *, checkpoints: bool = False):
         return await run.search("dense", query, 2)
 
     @tool
+    async def search_hybrid(query: SearchText,
+                            source_format: Literal["pdf", "html", "csv"] | None = None) -> dict:
+        """Combine lexical and semantic ranks. Optionally constrain to the requested original file format.
+        Returns up to two distinct source spans. Omit the format to search all sources."""
+        return await run.search("rrf", query, 2, source_format=source_format)
+
+    @tool
     async def read_evidence(reference: Reference) -> dict:
         """Read a retrieved passage with surrounding source text. Pass a reference such as E1."""
         return await run.read(reference)
@@ -316,6 +341,8 @@ def investigation_tools(run: InvestigationRun, *, checkpoints: bool = False):
         return run.discard_checkpoint(candidate_id)
 
     tools = [search_lexical, search_semantic, read_evidence, submit_report]
+    if run.enable_enhanced_search:
+        tools.append(search_hybrid)
     if checkpoints:
         tools.extend([save_finding, withdraw_finding])
     if run.graph is not None:
@@ -340,6 +367,7 @@ async def investigate(
     context_tokens: int = CONTEXT_TOKENS,
     graph_generation: int | None = None, use_graph: bool = True,
     enable_reranker: bool = False, enable_checkpoints: bool = False,
+    enable_enhanced_search: bool = False,
 ) -> dict:
     question = question.strip()
     if not 1 <= len(question) <= 1200:
@@ -354,6 +382,8 @@ async def investigate(
         raise ValueError("Only fixed retrieval takes predefined subquestions.")
     if strategy != "agent" and enable_reranker:
         raise ValueError("Only the adaptive investigator can rerank references during a run.")
+    if enable_enhanced_search and strategy != "agent":
+        raise ValueError("Enhanced search is available only in the adaptive experiment.")
     if enable_checkpoints and strategy != "agent":
         raise ValueError("Checkpoints are available only in the adaptive experiment.")
     corpus = Corpus(db, read_only=True)
@@ -363,10 +393,16 @@ async def investigate(
     if graph_generation is not None and graph is None:
         raise ValueError(f"Graph generation {graph_generation} is unavailable for snapshot {pinned_snapshot}.")
     run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, graph=graph, enable_reranker=enable_reranker,
-                           model_cache=model_cache, limits=limits)
+                           model_cache=model_cache, limits=limits,
+                           enable_enhanced_search=enable_enhanced_search)
     tools = investigation_tools(run, checkpoints=enable_checkpoints)
     messages = [{"role": "user", "content": question}]
     policy = POLICY
+    if enable_enhanced_search:
+        policy += (" Hybrid search combines lexical and semantic relevance and can constrain search to "
+                   "an explicitly requested file format. Choose it when useful. Inspect source titles, "
+                   "dates and operative passages; distinguish an original rule from a later amendment. "
+                   "A source mentioning an old value does not necessarily assert that it still applies.")
     if enable_checkpoints:
         policy += (" When useful, save an atomic cited candidate before continuing an investigation. "
                    "Withdraw a candidate if later evidence weakens it. Checkpoints are optional, "
@@ -420,6 +456,7 @@ async def investigate(
         "reranker": MiniLMReranker.key if enable_reranker else None,
         "strategy": strategy, "reason": reason, "report": run.report, "events": run.events,
         "checkpoints_enabled": enable_checkpoints,
+        "enhanced_search_enabled": enable_enhanced_search,
         "checkpoint_diagnostics": run.checkpoint_diagnostics(reason),
     }
 
