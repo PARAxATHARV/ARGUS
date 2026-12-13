@@ -50,3 +50,5 @@ mapping. Keep full pair predictions local. The output is a diagnostic only,
 not financial or BMW accuracy and not evidence for a trusted publication
 gate. Two fictional unit tests authored, not executed by assistant.
 The final independently verified BMW query benchmark remains mandatory.
+
+Student result: full transfer completed, 163.954 s. DeBERTa macro F1 .394 and false rejection 90.68%; neither verifier approved for publication. See [measurements](../results/phase4/climate-transfer-student-summary.json). Proceed to [BMW frozen evaluation preparation](phase5-frozen-preparation.md).

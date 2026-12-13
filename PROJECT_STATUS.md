@@ -220,3 +220,7 @@ Preserve ADR 007: optional climate passage BERT, experimental ANLI BERT, agent-s
 ## Source follow-up measured; external verifier transfer
 
 77 tests passed. Current and optional follow-up 4B both 6/8 complete cited sets, 75% coverage, 7/8 drafts. Optional arm recorded zero document follow-up calls and zero graph traversals; no benefit shown, keep off by default. See [measurements](results/phase4/source-followup-student-summary.json). FinNLI expert test download not verified. Added evaluation-only CLIMATE-FEVER transfer with original publisher labels, frozen ANLI lexical/BERT and released DeBERTa, no new training or publication. Two tests authored/unrun; source download and local evaluation pending. Financial and independent BMW evaluation still open. See [protocol](docs/phase4-climate-transfer.md).
+
+## External transfer measured; frozen BMW evaluation preparation
+
+CLIMATE-FEVER 7675 pairs, 1535 claims; DeBERTa macro F1 .394, unsupported acceptance 1.57%, false rejection 90.68%; ANLI BERT macro F1 .337. Neither publication-ready. See [measurements](results/phase4/climate-transfer-student-summary.json). Added local reviewed-question validation and [frozen evaluation preparation](docs/phase5-frozen-preparation.md). No independent gold yet, no held-out corpus assembled, no new local tests by assistant. No pytest transcript supplied for transfer commit.

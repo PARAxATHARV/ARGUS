@@ -1,0 +1,158 @@
+{
+  "source": "Student Mac terminal transcript; local predictions and weights not independently accessed",
+  "implementation_commit": "4aabf0d74d8296f58d21b6670d42ef2bde036e28166eb0cfd135948535bb0820",
+  "dataset_sha256": "8a4b9032d861be482ffb49dddfd283ffa6089e654f1e968040011882c5eb6e0b",
+  "pair_count": 7675,
+  "claim_count": 1535,
+  "label_counts": {
+    "neutral": 4930,
+    "entailment": 1943,
+    "contradiction": 802
+  },
+  "unanimous_count": 3883,
+  "exact_normalized_anli_training_premise_overlaps": 0,
+  "anli_manifest_sha256": "16234340ecf58f32b726855f3e6a0b9d05cf7aae25bb7f275b9bb6851bc94598",
+  "bert_weights_sha256": "3805a06060b31de6fe6e8f589c04ededdfd6bc13191e04b87e7d2378a8079a82",
+  "deberta_revision": "fa2804872c3b4bd748f38c0185cc85775361e735",
+  "label_order": [
+    "contradiction",
+    "entailment",
+    "neutral"
+  ],
+  "results": {
+    "majority_anli": {
+      "macro_f1": 0.2607430913658601,
+      "accuracy": 0.6423452768729642,
+      "unsupported_acceptance_rate": 0,
+      "false_rejection_rate": 1,
+      "unanimous_macro_f1": 0.19796004586879112,
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          802
+        ],
+        [
+          0,
+          0,
+          1943
+        ],
+        [
+          0,
+          0,
+          4930
+        ]
+      ],
+      "unassessed": 0
+    },
+    "tfidf_lr": {
+      "macro_f1": 0.3389787689134121,
+      "accuracy": 0.45237785016286647,
+      "unsupported_acceptance_rate": 0.2745987438939288,
+      "false_rejection_rate": 0.746268656716418,
+      "unanimous_macro_f1": 0.33415653321356054,
+      "confusion_matrix": [
+        [
+          170,
+          228,
+          404
+        ],
+        [
+          276,
+          493,
+          1174
+        ],
+        [
+          775,
+          1346,
+          2809
+        ]
+      ],
+      "unassessed": 0
+    },
+    "tfidf_lr_balanced": {
+      "macro_f1": 0.2966947923969158,
+      "accuracy": 0.3366775244299674,
+      "unsupported_acceptance_rate": 0.26639916259595253,
+      "false_rejection_rate": 0.7519300051466804,
+      "unanimous_macro_f1": 0.3111241493273918,
+      "confusion_matrix": [
+        [
+          355,
+          218,
+          229
+        ],
+        [
+          716,
+          482,
+          745
+        ],
+        [
+          1874,
+          1309,
+          1747
+        ]
+      ],
+      "unassessed": 0
+    },
+    "bert_anli": {
+      "macro_f1": 0.3370809550767022,
+      "accuracy": 0.5215635179153094,
+      "unsupported_acceptance_rate": 0.24302163293789253,
+      "false_rejection_rate": 0.755018013381369,
+      "unanimous_macro_f1": 0.31876549018570816,
+      "confusion_matrix": [
+        [
+          54,
+          255,
+          493
+        ],
+        [
+          106,
+          476,
+          1361
+        ],
+        [
+          319,
+          1138,
+          3473
+        ]
+      ],
+      "unassessed": 0
+    },
+    "pretrained_deberta": {
+      "macro_f1": 0.39360767880262637,
+      "accuracy": 0.5396742671009772,
+      "unsupported_acceptance_rate": 0.0157013258897418,
+      "false_rejection_rate": 0.9068450849202264,
+      "unanimous_macro_f1": 0.3994167648374529,
+      "confusion_matrix": [
+        [
+          492,
+          13,
+          297
+        ],
+        [
+          218,
+          181,
+          1544
+        ],
+        [
+          1384,
+          77,
+          3469
+        ]
+      ],
+      "unassessed": 0
+    }
+  },
+  "timings_seconds": {
+    "tfidf_lr": 0.6081004589796066,
+    "tfidf_lr_balanced": 0.6014522910118103,
+    "bert_anli": 2.5519999159732834,
+    "pretrained_deberta": 158.73899991600774
+  },
+  "elapsed_seconds": 163.95360450004227,
+  "decision": "Neither classifier approved as sole publication authority. DeBERTa diagnostic only. Move to independent BMW evaluation design.",
+  "limitations": "Climate Wikipedia pair-level transfer, not finance or BMW. Correlated pairs, incomplete context, no full contamination audit. No pytest result supplied for this commit."
+}
