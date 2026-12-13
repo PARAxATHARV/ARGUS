@@ -75,6 +75,49 @@ class InvestigationRun(BoundedRun):
     evidence: dict[str, dict] = field(default_factory=dict)
     references: dict[str, str] = field(default_factory=dict)
     searched: set[tuple[str, str, int]] = field(default_factory=set)
+    candidates: dict[int, Finding] = field(default_factory=dict)
+    candidate_serial: int = 0
+
+    def checkpoint(self, finding: Finding) -> dict:
+        """Save a cited candidate for diagnostic review, not publication."""
+        self.check_open()
+        if not set(finding.references) <= self.evidence.keys():
+            return {"status": "rejected", "reason": "unseen_reference"}
+        for identifier, saved in self.candidates.items():
+            if finding == saved:
+                return {"status": "already_saved", "candidate_id": identifier}
+        if len(self.candidates) >= MAX_FINDINGS:
+            return {"status": "rejected", "reason": "candidate_limit"}
+        self.candidate_serial += 1
+        identifier = self.candidate_serial
+        self.candidates[identifier] = finding.model_copy(deep=True)
+        self.record("candidate_saved", candidate_id=identifier, references=finding.references)
+        return {"status": "unverified_candidate_saved", "candidate_id": identifier}
+
+    def discard_checkpoint(self, candidate_id: int) -> dict:
+        self.check_open()
+        if candidate_id not in self.candidates:
+            return {"status": "unknown_candidate"}
+        del self.candidates[candidate_id]
+        self.record("candidate_discarded", candidate_id=candidate_id)
+        return {"status": "discarded"}
+
+    def checkpoint_diagnostics(self, reason: str) -> dict | None:
+        # Never turn an unsuccessful investigation into an accepted report.
+        if self.report is not None or not self.candidates:
+            return None
+        if reason not in {"deadline", "model_budget", "tool_budget", "ended_without_report"}:
+            return None
+        refs = {ref for item in self.candidates.values() for ref in item.references}
+        if not refs <= self.evidence.keys():
+            return None
+        return {
+            "status": "unverified_candidates_not_an_answer",
+            "stop_reason": reason,
+            "candidates": [{"candidate_id": identifier, **item.model_dump()}
+                           for identifier, item in self.candidates.items()],
+            "citations": {ref: self.evidence[ref] for ref in sorted(refs)},
+        }
 
     @cached_property
     def encoder(self):
@@ -169,7 +212,8 @@ class InvestigationRun(BoundedRun):
         if hit is None:
             self.record("read_rejected", reference=reference)
             return {"status": "unseen_reference", "hint": "Use a reference returned by a search in this run."}
-        original = await asyncio.to_thread(self.corpus.inspect, hit["evidence_id"])
+        original = await asyncio.to_thread(self.corpus.inspect, hit["evidence_id"],
+                                           snapshot=self.snapshot, as_of=self.as_of)
         self.check_open()
         start = max(0, hit["span_start"] - 270)
         end = min(len(original["text"]), hit["span_end"] + 270)
@@ -230,7 +274,7 @@ class InvestigationRun(BoundedRun):
         return self.submit(DraftInput(findings=findings, gaps=gaps))
 
 
-def investigation_tools(run: InvestigationRun):
+def investigation_tools(run: InvestigationRun, *, checkpoints: bool = False):
     @tool
     async def search_lexical(query: SearchText) -> dict:
         """Search with BM25. Use focused names, dates or phrases found in the question or prior evidence."""
@@ -261,7 +305,19 @@ def investigation_tools(run: InvestigationRun):
         """Submit the draft. Pass findings with claim and references fields, and list unresolved questions in gaps."""
         return run.submit(DraftInput(findings=findings, gaps=gaps))
 
+    @tool
+    async def save_finding(finding: Finding) -> dict:
+        """Optionally save an atomic candidate with already retrieved references; not verified."""
+        return run.checkpoint(finding)
+
+    @tool
+    async def withdraw_finding(candidate_id: Annotated[int, Field(gt=0)]) -> dict:
+        """Discard a saved candidate that later evidence has weakened or superseded."""
+        return run.discard_checkpoint(candidate_id)
+
     tools = [search_lexical, search_semantic, read_evidence, submit_report]
+    if checkpoints:
+        tools.extend([save_finding, withdraw_finding])
     if run.graph is not None:
         tools.append(search_relationships)
     if run.enable_reranker:
@@ -283,7 +339,7 @@ async def investigate(
     strategy: Literal["agent", "single-pass", "fixed"] = "agent", subquestions: tuple[str, ...] = (),
     context_tokens: int = CONTEXT_TOKENS,
     graph_generation: int | None = None, use_graph: bool = True,
-    enable_reranker: bool = False,
+    enable_reranker: bool = False, enable_checkpoints: bool = False,
 ) -> dict:
     question = question.strip()
     if not 1 <= len(question) <= 1200:
@@ -298,6 +354,8 @@ async def investigate(
         raise ValueError("Only fixed retrieval takes predefined subquestions.")
     if strategy != "agent" and enable_reranker:
         raise ValueError("Only the adaptive investigator can rerank references during a run.")
+    if enable_checkpoints and strategy != "agent":
+        raise ValueError("Checkpoints are available only in the adaptive experiment.")
     corpus = Corpus(db, read_only=True)
     pinned_snapshot = corpus.research_snapshot(snapshot)
     model = local_model(model_name, limits.seconds, num_ctx=context_tokens)
@@ -306,9 +364,13 @@ async def investigate(
         raise ValueError(f"Graph generation {graph_generation} is unavailable for snapshot {pinned_snapshot}.")
     run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, graph=graph, enable_reranker=enable_reranker,
                            model_cache=model_cache, limits=limits)
-    tools = investigation_tools(run)
+    tools = investigation_tools(run, checkpoints=enable_checkpoints)
     messages = [{"role": "user", "content": question}]
     policy = POLICY
+    if enable_checkpoints:
+        policy += (" When useful, save an atomic cited candidate before continuing an investigation. "
+                   "Withdraw a candidate if later evidence weakens it. Checkpoints are optional, "
+                   "unverified and do not replace the final submit_report call.")
     if graph is not None:
         policy += (" Use relationship search when you need a path between known companies or sites. Each graph "
                    "edge is an extracted candidate. Agreement edges identify parties without assigning their roles. "
@@ -357,6 +419,8 @@ async def investigate(
         "graph_generation": graph.generation if graph is not None else None,
         "reranker": MiniLMReranker.key if enable_reranker else None,
         "strategy": strategy, "reason": reason, "report": run.report, "events": run.events,
+        "checkpoints_enabled": enable_checkpoints,
+        "checkpoint_diagnostics": run.checkpoint_diagnostics(reason),
     }
 
 
@@ -364,10 +428,11 @@ def write_trace(result: dict, directory: Path) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"investigation-{result['run_id']}.jsonl"
     with path.open("x", encoding="utf-8") as stream:
-        metadata = {k: v for k, v in result.items() if k not in {"events", "report", "reason"}}
+        metadata = {k: v for k, v in result.items() if k not in {"events", "report", "reason", "checkpoint_diagnostics"}}
         stream.write(json.dumps({"event": "start", **metadata}, ensure_ascii=False) + "\n")
         for event in result["events"]:
             stream.write(json.dumps(event, ensure_ascii=False) + "\n")
-        stream.write(json.dumps({"event": "result", "reason": result["reason"], "report": result["report"]},
+        stream.write(json.dumps({"event": "result", "reason": result["reason"], "report": result["report"],
+                                 "checkpoint_diagnostics": result.get("checkpoint_diagnostics")},
                                 ensure_ascii=False) + "\n")
     return path
