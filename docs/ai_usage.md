@@ -31,3 +31,5 @@ The student ran the ANN benchmark and full test suite on their Mac and supplied 
 ChatGPT authored optional checkpoint diagnostics and fictional regression tests after reviewing the investigator. The accepted draft contract, resource budgets and existing verification status are preserved. No new test or live experiment was executed by ChatGPT for this change. Student execution remains pending.
 
 The student executed 28 passing tests, all six live Phase 0 cases and two full-corpus Mt Marion runs, supplying terminal output. ChatGPT transcribed the observed counts and timings, inspected cited excerpts and noted the absent origin qualifier and absence of checkpoint use. No frozen labels or raw local trace files were accessed by ChatGPT; independent review remains pending.
+
+Student supplied four matched text-only development runs. ChatGPT recorded observed trace counts and timings, identified missing evidence qualifiers, and authored a read-only control comparison and fictional regression test. The raw local databases and traces were not independently inspected, and the new audit test was not executed by ChatGPT. No frozen labels were accessed.
