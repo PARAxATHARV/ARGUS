@@ -41,3 +41,5 @@ not certify support. Do not select based on these repeatedly used cases
 alone. Raw traces stay local. New fictional tests not executed by assistant.
 The next major research component is reviewed domain NLI training data and
 actual transformer fine-tuning, not further output-format patches.
+
+Student results: 48 tests passed; enhanced 4B 5/8 complete, 68.75% coverage, zero successful hybrid searches; enhanced 9B 4/8, 56.25%, one hybrid call and two deadlines. Improvement cannot be attributed to RRF. Keep optional, preserve failures, move to [NLI fine-tuning](phase4-nli-training.md). See [measurements](../results/phase4/enhanced-retrieval-student-summary.json).

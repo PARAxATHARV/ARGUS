@@ -1,0 +1,75 @@
+{
+  "source": "Student terminal transcript; raw database and traces not independently accessed",
+  "implementation_commit": "0e2f381448f20defaab5d79fddd42fc195c7405e550634b9bbfc3e700d4dac46",
+  "tests": {
+    "passed": 48,
+    "seconds": 2.43
+  },
+  "snapshot": 32,
+  "graph_generation": 5,
+  "checks_sha256": "3513ec65ab499b6ab3814108caa47c8ba5316773b20a5174606fa46d50f4319f",
+  "context_tokens": 6144,
+  "limits": {
+    "model_calls": 8,
+    "tool_calls": 12,
+    "seconds": 90
+  },
+  "runs": [
+    {
+      "model": "qwen3.5:4b",
+      "accepted": 8,
+      "complete": 5,
+      "coverage": 0.6875,
+      "elapsed_seconds": 172.34703237505164,
+      "median_seconds": 20.357728166971356,
+      "p95_seconds": 52.09719937504269,
+      "model_calls": 35,
+      "tool_calls": 30,
+      "tool_errors": 1,
+      "hybrid_calls": 0,
+      "source_scoped_calls": 0,
+      "residency_bytes": 4835218960,
+      "case_coverage": {
+        "livent-agreement": 1,
+        "fenix-location": 1,
+        "mt-marion-chain": 1,
+        "battery-original-date": 1,
+        "battery-amended-date": 0,
+        "usgs-csv-2024-imports": 0,
+        "fenix-dependent": 1,
+        "mt-marion-dependent": 0.5
+      }
+    },
+    {
+      "model": "qwen3.5:9b",
+      "accepted": 6,
+      "complete": 4,
+      "coverage": 0.5625,
+      "elapsed_seconds": 355.2867091669468,
+      "median_seconds": 32.896994665963575,
+      "p95_seconds": 90.04659562499728,
+      "model_calls": 40,
+      "tool_calls": 36,
+      "tool_errors": 0,
+      "hybrid_calls": 1,
+      "source_scoped_calls": 1,
+      "residency_bytes": 8259193324,
+      "case_coverage": {
+        "livent-agreement": 1,
+        "fenix-location": 1,
+        "mt-marion-chain": 1,
+        "battery-original-date": 0,
+        "battery-amended-date": 0,
+        "usgs-csv-2024-imports": 0,
+        "fenix-dependent": 1,
+        "mt-marion-dependent": 0.5
+      },
+      "deadline_cases": [
+        "battery-original-date",
+        "battery-amended-date"
+      ]
+    }
+  ],
+  "decision": "Keep 4B baseline and enhanced mode optional. Coverage gain cannot be attributed to RRF: no successful 4B hybrid search. Proceed to learned NLI training.",
+  "limitations": "Single runs of bundled capability changes; source coverage proxy, no independent semantic evaluation. Original date only coverage gain. Both still miss requested CSV and Australian origin citation."
+}
