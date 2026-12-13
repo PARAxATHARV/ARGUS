@@ -1,0 +1,144 @@
+{
+  "source": "Student Mac terminal transcript; raw local benchmark files not independently read",
+  "implementation_commit": "b25bc3d69a719fc3f9ac890c3c332a5d9e30cfe1f40f75f1b76185daeced08b1",
+  "tests": {
+    "passed": 44,
+    "seconds": 2.13
+  },
+  "snapshot": 32,
+  "input_sha256": "4532b02bba1f2fbc551d54e14ae840515caeb39423417eb103cc9eee5aeffc11",
+  "prompt_sha256": "3b8070ede0f787373d66270658ffbf409dbe977d8d18df7af5b58d8661ef5d4e",
+  "fixture_sha256": "6b41f4cc450fb749ea10304f33c5ec41886c8f8ac425a1a747c01caf38a97cb0",
+  "config": {
+    "context": 6144,
+    "num_predict": 1800,
+    "temperature": 0,
+    "reasoning": false,
+    "timeout_seconds": 90,
+    "selection_mode": "free_quote_v1",
+    "repeats": 1
+  },
+  "available_disk_gib": 22,
+  "runs": [
+    {
+      "model": "qwen3.5:4b",
+      "digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+      "runner": "mlx",
+      "quantization": "nvfp4",
+      "file_bytes": 3973305013,
+      "residency_bytes": 4263613968,
+      "elapsed_seconds": 172.9069467500085,
+      "median_call_seconds": 9.928921833517961,
+      "p95_call_seconds": 15.618826749967411,
+      "model_calls": 16,
+      "failed_model_calls": 0,
+      "real_valid": 0,
+      "real_invalid_axes": 13,
+      "fictional_valid": 4,
+      "fictional_invalid_axes": 17,
+      "raw_correct": 30,
+      "integrity_correct": 23,
+      "by_axis": {
+        "entity": {
+          "total": 12,
+          "raw_correct": 8,
+          "integrity_correct": 8
+        },
+        "proposition": {
+          "total": 11,
+          "raw_correct": 5,
+          "integrity_correct": 4
+        },
+        "period": {
+          "total": 10,
+          "raw_correct": 7,
+          "integrity_correct": 4
+        },
+        "geography": {
+          "total": 2,
+          "raw_correct": 1,
+          "integrity_correct": 1
+        },
+        "unit": {
+          "total": 7,
+          "raw_correct": 7,
+          "integrity_correct": 4
+        },
+        "modality": {
+          "total": 2,
+          "raw_correct": 2,
+          "integrity_correct": 2
+        },
+        "revision": {
+          "total": 1,
+          "raw_correct": 0,
+          "integrity_correct": 0
+        }
+      }
+    },
+    {
+      "model": "qwen3.5:9b",
+      "digest": "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911",
+      "runner": "mlx",
+      "quantization": null,
+      "file_bytes": 7639229431,
+      "residency_bytes": 8327637992,
+      "elapsed_seconds": 181.65882849995978,
+      "median_call_seconds": 10.540099042002112,
+      "p95_call_seconds": 21.30066375003662,
+      "model_calls": 16,
+      "failed_model_calls": 0,
+      "real_valid": 0,
+      "real_invalid_axes": 8,
+      "fictional_valid": 9,
+      "fictional_invalid_axes": 3,
+      "raw_correct": 34,
+      "integrity_correct": 33,
+      "by_axis": {
+        "entity": {
+          "total": 12,
+          "raw_correct": 11,
+          "integrity_correct": 11
+        },
+        "proposition": {
+          "total": 11,
+          "raw_correct": 3,
+          "integrity_correct": 3
+        },
+        "period": {
+          "total": 10,
+          "raw_correct": 9,
+          "integrity_correct": 9
+        },
+        "geography": {
+          "total": 2,
+          "raw_correct": 1,
+          "integrity_correct": 1
+        },
+        "unit": {
+          "total": 7,
+          "raw_correct": 7,
+          "integrity_correct": 6
+        },
+        "modality": {
+          "total": 2,
+          "raw_correct": 2,
+          "integrity_correct": 2
+        },
+        "revision": {
+          "total": 1,
+          "raw_correct": 1,
+          "integrity_correct": 1
+        }
+      }
+    }
+  ],
+  "denominators": {
+    "real_pairs": 4,
+    "fictional_pairs": 12,
+    "scored_fictional_axes": 45
+  },
+  "shared_failure": "Both routed same-period-opposite-values to different_context_candidate; 9B proposition accuracy declined from 5/11 to 3/11.",
+  "decision": "Advance 9B as a development candidate for actual investigator comparison; do not promote either alignment model or modify the publication gate.",
+  "limitations": "Single run per variant; quantization unmatched or unknown; AI-authored fictional expectations; quote validity is not semantic evidence; real semantic accuracy unmeasured; Ollama residency is not peak unified memory."
+}

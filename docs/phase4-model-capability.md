@@ -54,3 +54,7 @@ improve training data and run actual domain NLI or topic transformer
 fine-tuning; measure precision, recall and false acceptance/rejection before
 trusted publication. Exact citations and resource limits remain mandatory.
 No production defaults changed. Two tests authored, not run by assistant.
+
+## Student result and next comparison
+
+44 tests passed in 2.13 s. The installed 9B model achieved 34/45 raw and 33/45 quote-valid fictional axes versus 30/45 and 23/45 for 4B. Both failed every real pair; proposition accuracy declined and both misrouted same-period opposing values. 9B took 181.659 s vs 172.907 s, reported residency 8.33 GB vs 4.26 GB; quantization not matched. See [measurements](../results/phase4/model-capability-student-summary.json). Advance 9B as a candidate to the [actual investigator model comparison](phase4-investigator-model-comparison.md), not a production default.
