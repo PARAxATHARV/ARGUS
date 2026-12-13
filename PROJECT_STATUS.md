@@ -103,3 +103,10 @@ A development-only [exact versus HNSW benchmark](docs/phase3-ann.md) has been ad
 ## Phase 2 checkpoint diagnostic experiment — pending verification
 
 The student published the validated ANN lock at f4b6b42 and restored UI dependencies. ANN review PR #1 is open. The next branch adds an opt-in CLI checkpoint experiment, preserving unverified candidates separately from failed reports and tightening snapshot-aware passage inspection. No local test has been executed for this change. See [checkpoint experiment](docs/phase2-checkpoints.md). Next: run regression and Phase 0 checks, then compare full and bridge-removed development runs with checkpoints off/on. Phase 2 remains open.
+
+## Phase 2 checkpoint diagnostics — full-corpus student probe
+
+- Student Mac at 5c7bc26: 28 tests passed in 7.72 s; six Phase 0 cases reproduced their expected outcomes. Native JSON Schema tool probe still returned false for both checks. The local fixture trace is recorded in the aggregate summary.
+- Both full-corpus Mt Marion runs (snapshot 32, graph generation 4, same Qwen digest and context) accepted unverified drafts citing the same two sources. Baseline 14.461 s, 3 model/3 tool calls; enabled 19.334 s, 4 model/4 tool calls, one malformed report then corrected. Both had zero checkpoint saves. The second query did not include the discovered supplier name. No live evidence-dependent follow-up or checkpoint recovery is established by this pair.
+- The first cited excerpt supports Ganfeng and its subsidiary's agreement with BMW, not the Australian origin qualifier. The second explicitly states Mineral Resources and Jiangxi Ganfeng Lithium co-own Mt Marion; the July 2024 date is source metadata. These are development observations, not independently reviewed semantic verification.
+- Keep checkpoint tools disabled by default. Next: matched full and bridge-removed text-only runs, review candidate and final claim support, and distinguish runtime failure from evidence abstention. See [aggregate transcript summary](results/phase2/checkpoints-full-corpus-student-summary.json).

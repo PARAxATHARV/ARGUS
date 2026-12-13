@@ -1,0 +1,84 @@
+{
+  "source": "Student-supplied terminal transcript, aggregate and selected trace fields; raw local files not independently read by assistant",
+  "implementation_commit": "5c7bc266b8db0f2ae98e77664e0a21392b125240c20dbc673f2ecdb7c77c5bc5",
+  "tests": {
+    "passed": 28,
+    "seconds": 7.72
+  },
+  "phase0": {
+    "direct": {
+      "reason": "published",
+      "ms": 15258
+    },
+    "dependent": {
+      "reason": "published",
+      "ms": 10329
+    },
+    "dependent_alternate": {
+      "reason": "published",
+      "ms": 4918
+    },
+    "bridge_removed": {
+      "reason": "published",
+      "ms": 8749
+    },
+    "skills": {
+      "reason": "published",
+      "ms": 6832
+    },
+    "tool_budget": {
+      "reason": "tool_budget",
+      "ms": 1188
+    },
+    "json_schema_probe": {
+      "tool_called_with_json_schema": false,
+      "returned_expected_schema": false
+    },
+    "trace": "artifacts/phase0/phase0-820eb2cb122645c7809a1bb3e45910f7.jsonl"
+  },
+  "snapshot": 32,
+  "graph_generation": 4,
+  "model": "qwen3.5:4b",
+  "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "context_tokens": 6144,
+  "question": "Which supplier signed BMW Group's December 2019 Australian lithium supply agreement? In the July 2024 Mt Marion update, name the other company that jointly owns the operation with that supplier. Cite each fact separately.",
+  "runs": [
+    {
+      "checkpoints_enabled": false,
+      "run_id": "9d3d1243b3384c42ab72ed75444e828c",
+      "ms": 14461,
+      "model_calls": 3,
+      "tool_calls": 3,
+      "search_calls": 2,
+      "unique_retrieved_references": 4,
+      "submission_errors": 0,
+      "candidate_saves": 0,
+      "reason": "draft_accepted",
+      "findings": 2,
+      "gaps": 0
+    },
+    {
+      "checkpoints_enabled": true,
+      "run_id": "5fa1da618e4d4d648aaa01bef3217e5b",
+      "ms": 19334,
+      "model_calls": 4,
+      "tool_calls": 4,
+      "search_calls": 2,
+      "unique_retrieved_references": 4,
+      "submission_errors": 1,
+      "candidate_saves": 0,
+      "reason": "draft_accepted",
+      "findings": 2,
+      "gaps": 0
+    }
+  ],
+  "search_queries": [
+    "BMW Group December 2019 Australian lithium supply agreement",
+    "July 2024 Mt Marion update jointly owns operation supplier"
+  ],
+  "cited_documents": [
+    "ganfeng-bmw",
+    "minres-mt-marion"
+  ],
+  "assessment": "Both drafts name Ganfeng and Mineral Resources. The first excerpt supports the agreement announcement and named parties but does not state Australian origin. The second explicitly names joint owners; publication metadata supplies July 2024. The follow-up query did not use the discovered supplier name, so it is not proof of evidence-dependent query formulation. No checkpoint saves; no live failure recovery demonstrated. No independent review."
+}

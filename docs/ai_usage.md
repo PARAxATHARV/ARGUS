@@ -29,3 +29,5 @@ In a new ChatGPT session the student supplied the playbook and terminal status. 
 The student ran the ANN benchmark and full test suite on their Mac and supplied the terminal transcript (26 passed, Chroma 1.5.9). ChatGPT transcribed the aggregate results, interpreted the limited comparison and recorded ADR 004. Raw per-query JSON and target hardware execution were not independently inspected by ChatGPT. The development cases are not frozen or independently reviewed.
 
 ChatGPT authored optional checkpoint diagnostics and fictional regression tests after reviewing the investigator. The accepted draft contract, resource budgets and existing verification status are preserved. No new test or live experiment was executed by ChatGPT for this change. Student execution remains pending.
+
+The student executed 28 passing tests, all six live Phase 0 cases and two full-corpus Mt Marion runs, supplying terminal output. ChatGPT transcribed the observed counts and timings, inspected cited excerpts and noted the absent origin qualifier and absence of checkpoint use. No frozen labels or raw local trace files were accessed by ChatGPT; independent review remains pending.
