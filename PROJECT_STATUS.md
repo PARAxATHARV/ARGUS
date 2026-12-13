@@ -198,3 +198,7 @@ Actual retrieved coverage 87.5%, cited 62.5%. Both dependent cases retrieved exp
 ## Phase 4 NLI smoke and annotation workflow
 
 69 tests passed in 3.89 s. Transport probe unchanged: 6/8 drafts, 62.5% cited coverage, 7 errors, zero decoded submissions. Keep optional disabled; do not infer cause from summary. Actual DeBERTa CPU fine-tuning completed six optimizer steps in 4.935 s; encoder digest changed, 141897219 trainable parameters. Fictional test macro F1 lexical .5222, pretrained and tuned both 1.0: no domain improvement. Real annotation queue 141 pending slots (93/24/24). See [measurements](results/phase4/nli-smoke-student-summary.json). Added optional local 4B training-only suggestions and separate review packets, explicit review/exclusion, canonical assembly validation. Human-authored dev/test, actual independent review required. Two tests not run by assistant; no real domain training or deployment yet. See [protocol](docs/phase4-nli-annotation.md).
+
+## Domain annotation preparation — measured
+
+71 tests passed in 3.16 s. Qwen3.5 4B generated 93 pending training proposals across 31 premises with zero recorded proposal failures in 340.569 s. Development/test slots remain blank (24 each). See [measurements](results/phase4/nli-annotation-student-summary.json). Actual proposal correctness has not been assessed. Next review training labels, obtain human-authored and independently reviewed development/test examples, assemble and run locked domain training. No additional generation or retrieval changes needed. No domain training or deployment yet.

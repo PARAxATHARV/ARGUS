@@ -1,0 +1,25 @@
+{
+  "source": "Student Mac terminal transcript; generated CSV files not independently accessed",
+  "implementation_commit": "b95ffe2291eb76a5e5ee4ab1657aacaf6d255d3b1ea24e77074ada7c7288906c",
+  "tests": {
+    "passed": 71,
+    "seconds": 3.16
+  },
+  "snapshot": 32,
+  "status": "pending_human_review_not_training_data",
+  "queue_sha256": "87eb9c42ffda3f9cfd636ca8f5ad83274ea6cec008975f1398d53e998929c44a",
+  "model": "qwen3.5:4b",
+  "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "prompt_sha256": "5dad8630390dd7d60d4fdd5c396bd856456e07fbdc731a5f5f260be6beb58539",
+  "training_premises": 31,
+  "proposed_train_rows": 93,
+  "failed_proposals": [],
+  "rows_by_split": {
+    "train": 93,
+    "dev": 24,
+    "test": 24
+  },
+  "elapsed_seconds": 340.5685312910937,
+  "reviewed_rows": null,
+  "limitations": "Successful generation and structural checks do not establish semantic accuracy. Actual proposals not inspected, human review and human-authored held-out examples pending. No domain training or deployment."
+}

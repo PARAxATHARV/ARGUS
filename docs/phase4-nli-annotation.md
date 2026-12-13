@@ -56,3 +56,7 @@ initial training config (one epoch, batch two, 2e-5, seed 42); if additional
 tuning is needed, use dev only and a new independent test set after any
 test-informed change. No automatic deployment or publication. Two new
 tests authored, not executed by assistant.
+
+## Student preparation result
+
+71 tests passed in 3.16 s. All 93 training suggestions generated across 31 premises, zero recorded failures, 340.569 s. 24 development and 24 test slots remain blank. See [measurements](../results/phase4/nli-annotation-student-summary.json). Do not regenerate or treat successful schema parsing as correct labels. Review the existing local sheets, with actual independent reviewer attribution; only then assemble and train. No changes to the trainer or production verifier.
