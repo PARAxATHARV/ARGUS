@@ -295,10 +295,20 @@ def run_relationships(args: argparse.Namespace) -> int:
         artifact = next((item for item in local_ollama("/api/tags")["models"] if item["name"] == args.model), None)
         if artifact is None:
             raise ValueError(f"Required local model {args.model} is missing from Ollama.")
-        output = asyncio.run(extract_graph(
-            Corpus(args.db), snapshot, args.document, args.windows_per_document,
-            load_aliases(args.aliases), args.model_cache, args.model, artifact["digest"],
-        ))
+        if args.all_windows:
+            from argus.full_graph import build_full_graph
+            output = asyncio.run(build_full_graph(
+                Corpus(args.db), snapshot, load_aliases(args.aliases),
+                args.model_cache, args.model, artifact["digest"],
+                max_new_windows=args.max_new_windows,
+            ))
+        else:
+            if args.max_new_windows is not None:
+                raise ValueError("--max-new-windows requires --all-windows")
+            output = asyncio.run(extract_graph(
+                Corpus(args.db), snapshot, args.document, args.windows_per_document,
+                load_aliases(args.aliases), args.model_cache, args.model, artifact["digest"],
+            ))
     print(json.dumps(output, ensure_ascii=False, indent=2))
     return 0
 
@@ -315,7 +325,10 @@ def relationship_commands(commands):
         command.add_argument("--model-cache", type=Path, default=Path("artifacts/models"))
     build.add_argument("--model", choices=("qwen3.5:2b", "qwen3.5:4b", "qwen3.5:9b"), default="qwen3.5:4b")
     build.add_argument("--aliases", type=Path, default=Path("data/development-entity-aliases.json"))
-    build.add_argument("--document", action="append", required=True, help="Specify each selected corpus document ID")
+    coverage = build.add_mutually_exclusive_group(required=True)
+    coverage.add_argument("--document", action="append", help="Specify each selected corpus document ID")
+    coverage.add_argument("--all-windows", action="store_true", help="Process every active canonical evidence window")
+    build.add_argument("--max-new-windows", type=int, help="Bound uncached windows processed per full-graph invocation")
     build.add_argument("--windows-per-document", type=int, default=2)
     search.add_argument("--seed", required=True, help="An exact entity or reviewed alias")
     search.add_argument("--target", help="Optional exact target entity or alias")

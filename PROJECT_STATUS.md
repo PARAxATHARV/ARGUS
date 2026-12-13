@@ -122,3 +122,11 @@ The student supplied four text-only runs. Both removal runs accepted partial unv
 ## Phase 3 automatic topics — exploratory implementation pending tests
 
 Extend the existing statistical topic baseline with versioned learned predictions, snapshot backfill without re-embedding and optional atomic prediction during ingest. The 30 topic labels are AI-proposed, not independently reviewed. Development families are disjoint; materials has no held-out family in this pilot. See [topic guide](docs/phase3-topics.md). Next run regression tests and the local topic pilot, inspect errors and review labels. Transformer fine-tuning remains separate.
+
+## Phase 3 topic pilot — student execution recorded
+
+30 tests passed in 1.94 s; all 30 documents classified and stored. All nine development predictions are operations, accuracy 33.3%, macro F1 0.125 (four labels, materials absent), weighted F1 0.1667. This matches the majority baseline. Keep predictions outside retrieval; labels are AI-proposed and more reviewed source families are required. See [results](results/phase3/topics-student-summary.json). No transformer fine-tuning has been completed.
+
+## Phase 3 full graph experiment — implementation pending verification
+
+Added all-active-canonical-window NER and structured extraction, resumable per-window cache, reuse on later snapshots with identical configuration, and atomic publication only after complete coverage. Existing selected-window graph unchanged. New fictional regression not executed by assistant. Next run tests and bounded smoke run, then complete extraction and evaluate reviewed examples. Production automatic graph publication on ingestion remains open.

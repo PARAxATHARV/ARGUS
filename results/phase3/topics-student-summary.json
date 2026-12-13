@@ -1,0 +1,61 @@
+{
+  "source": "Student Mac terminal transcript; raw local report and SQLite not independently inspected",
+  "implementation_commit": "ac8dba3d6ef1df7dd066f5b28fe909a3c421814a03838d23f3ffa5feb33f61b5",
+  "tests": {
+    "passed": 30,
+    "seconds": 1.94
+  },
+  "snapshot": 32,
+  "model_key": "c7e279d7a2a202f2453e1d2cfa4b1db6e904d12e15d069caf61847cb249dd4ae",
+  "label_status": "AI-proposed; not human-reviewed",
+  "train_documents": 21,
+  "dev_documents": 9,
+  "dev_classes_missing": [
+    "materials"
+  ],
+  "indexed_documents": 30,
+  "labels": [
+    "materials",
+    "operations",
+    "policy",
+    "supplier"
+  ],
+  "confusion_matrix": [
+    [
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      4,
+      0,
+      0
+    ]
+  ],
+  "accuracy": 0.3333333333333333,
+  "macro_f1_all_labels": 0.125,
+  "weighted_f1": 0.16666666666666666,
+  "majority_baseline_accuracy": 0.3333333333333333,
+  "prediction_distribution_dev": {
+    "operations": 9
+  },
+  "prediction_distribution_indexed": {
+    "operations": 23,
+    "supplier": 7
+  },
+  "decision": "Do not use topic predictions for retrieval or classification-based filtering. Improve reviewed data and class balance; preserve baseline."
+}

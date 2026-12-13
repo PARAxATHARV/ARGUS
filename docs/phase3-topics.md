@@ -40,3 +40,7 @@ This is a statistical baseline, not transformer fine-tuning. Actual model
 training/evaluation, reviewed labels, source-family coverage, near-duplicate
 review and UI integration remain pending until measured. No new tests have been
 executed by the assistant.
+
+## Student pilot result
+
+30 regression tests passed in 1.94 s; predictions stored for all 30 documents. All nine development predictions were operations (accuracy 3/9; macro F1 across four labels 0.125; weighted F1 0.1667). Materials has no development support. This equals the training-majority baseline accuracy on the development set. Labels remain provisional. Do not use topic labels for retrieval filtering. See [measured summary](../results/phase3/topics-student-summary.json). Improve reviewed data and independent source-family coverage before selecting a classifier.
