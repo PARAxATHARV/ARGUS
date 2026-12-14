@@ -95,3 +95,5 @@ Student provided 88 passing tests and partial acquisition results. ChatGPT verif
 Student requested automated acquisition rather than manual downloads. ChatGPT verified public original-release links and CELLAR API documentation, attempted direct byte downloads unsuccessfully, and authored explicit alternative endpoint acquisition with preserved provenance and two fixture tests. No raw publisher files committed or local execution claimed.
 
 Student supplied second acquisition transcript. ChatGPT recorded seven preflight successes and one regression failure; fixed optional metadata handling, researched original link/partner excerpt and same-release Capstone archive/syndication, added provenance test. Direct raw downloads failed DNS. No local execution, semantic approval or corpus modification claimed.
+
+Student supplied Capstone raw-HTML diagnostic and successful extraction/preflight transcript. ChatGPT provided local selector discovery/validation code and recorded the exact working selector and reported metrics. No raw publisher bytes or full preview independently inspected; no new tests, semantic approval or indexing claimed.

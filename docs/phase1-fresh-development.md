@@ -159,3 +159,7 @@ through web reading, not raw downloads. No fabricated replacements or
 approval. All nine still required for this prepared batch; no manifest
 if an acquisition fails. Run tests and prepare again in the existing
 staging directory. Actual source review remains mandatory.
+
+## Successful final acquisition preflight
+
+Student diagnostic confirmed the downloaded Mexico Mining Center HTML contains the dated Capstone article along with contemporary market widgets. The previously missing content resulted from root selection. The student selected the exact article container, verified existing markers and additional completeness/exclusion checks, and retained the original acquisition receipt and bytes (SHA-256 ef1cf6d16620d5e052e00f03c4aff484148918419636b9d506b633dc8c75cb06; 13467 extracted characters). The catalog now matches the tested local descriptor; no further mirrors or global parser changes. All nine documents passed `prepare --local-only` and generated manifest.jsonl and parsed-review.json. See [measurements](../results/phase1/fresh-development-acquisition-03.json). Review the complete extracted preview, legal operative clauses, historical scope, alternative-source attribution and family/event equivalences before ingestion. The last measured regression suite remains 91 passing; no rerun after catalog change. No source review approval or new snapshot claimed.

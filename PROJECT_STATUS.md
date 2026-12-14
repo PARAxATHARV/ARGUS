@@ -252,3 +252,7 @@ Added explicit same-release alternatives: BMW English article and official PDF, 
 ## Fresh acquisition attempt 2
 
 89 pass/1 fail (optional limitations KeyError), seven of nine preflight passes, all three CELLAR acts acquired. See [measurements](results/phase1/fresh-development-acquisition-02.json). Fixed metadata default and appended explicitly attributed Jetti excerpt and Capstone archive/syndication candidates; prior receipt paths unchanged. One new provenance test; local validation pending. Raw downloads unavailable to assistant (DNS), source scope and family review pending. No new snapshot.
+
+## Fresh development acquisition — complete preflight
+
+All nine documents prepared locally after resolving Capstone HTML container selection. Exact selector and measured original-byte hash recorded in catalog and [results](results/phase1/fresh-development-acquisition-03.json). Last measured suite 91 passed in 5.02 s; not rerun. Jetti excerpt and Capstone syndication explicitly attributed. Full extracted-source/family review pending; no ingestion or new graph yet.

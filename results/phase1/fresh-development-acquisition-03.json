@@ -1,0 +1,71 @@
+{
+  "source": "Student Mac terminal transcripts; raw files and full parsed preview not inspected by assistant",
+  "base_commit": "4a098dd6ae0ac6f9943eebed2eb41fc6c889dbeafa34dd8804d419bb6c8403fe",
+  "local_catalog_modified": true,
+  "tests": {
+    "last_measured_passed": 91,
+    "last_measured_seconds": 5.02,
+    "rerun": false
+  },
+  "status": "prepared_pending_source_review",
+  "documents": 9,
+  "successful_preflight": [
+    {
+      "document_id": "bmw-jetti-investment",
+      "sha256": "7a12889643c21764a69e3181b960b78851fd0a6b2ae9f77a2cb41f14cfa0eefb",
+      "spans": 1,
+      "endpoint": "Jetti dated excerpt; not complete original BMW release"
+    },
+    {
+      "document_id": "capstone-pinto-leach",
+      "sha256": "ef1cf6d16620d5e052e00f03c4aff484148918419636b9d506b633dc8c75cb06",
+      "spans": 1,
+      "endpoint": "Mexico Mining Center reproduction",
+      "html_selector": "html:nth-of-type(1) > body:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+      "extracted_characters": 13467,
+      "raw_bytes": 193006
+    },
+    {
+      "document_id": "jetti-financing-2021",
+      "sha256": "929fdea9d55dfeba15eedf58968041a49e832a1dcffe26898cf195c97d0f1730",
+      "spans": 1
+    },
+    {
+      "document_id": "bmw-pirelli-fsc",
+      "sha256": "a33b1293e326a427795e3c7a026f5c641aef6a6d6ee446bd0cbb8fda5647ff56",
+      "spans": 2
+    },
+    {
+      "document_id": "pirelli-fsc-tyre",
+      "sha256": "b1132b7760c6891a641177fa6b900497a52968915e150501e0fd07e9424ab96f",
+      "spans": 3
+    },
+    {
+      "document_id": "pirelli-living-rubber",
+      "sha256": "bab0b06b697f0a5cd3986f5016b08e5f1150000207f040af171ea54942f4e673",
+      "spans": 3
+    },
+    {
+      "document_id": "eudr-original-2023",
+      "sha256": "fc30a30a1b6701800ad8abeb63e1d606769a4128bc97ddb2e481ee4bf6057259",
+      "spans": 1,
+      "endpoint": "CELLAR 32023R1115"
+    },
+    {
+      "document_id": "eudr-amendment-2024",
+      "sha256": "16fbf4deed26a264fd89daac18c657f01fe9ead90be23de777ba486885732a63",
+      "spans": 1,
+      "endpoint": "CELLAR 32024R3234"
+    },
+    {
+      "document_id": "eudr-amendment-2025",
+      "sha256": "f9a2440227c4231d359e2816d9fc17bf59643dd1f3c7fa6ff31320180037ae27",
+      "spans": 1,
+      "endpoint": "CELLAR 32025R2650"
+    }
+  ],
+  "manifest": "artifacts/bmw-development/fresh-01/manifest.jsonl",
+  "preview": "artifacts/bmw-development/fresh-01/parsed-review.json",
+  "observations": "Capstone primary and other mirrors blocked or timed out; Mexico Mining Center initially failed marker checks despite original article being present in raw HTML. Student diagnostic showed article and contemporary commodity-price widgets. Student located exact container and validated extracted text against all existing content markers and additional article completeness/exclusion checks. All nine files then passed prepare --local-only. No new download or parser modification required.",
+  "limitations": "Content preflight only; entire extracted preview, family equivalence, provenance and semantic review still pending. No new ingestion, graph or test suite run. Excerpt and syndicated copies not independent corroboration."
+}
