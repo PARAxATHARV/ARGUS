@@ -1,0 +1,28 @@
+{
+  "source": "Student Mac terminal transcript; full pilot output not yet supplied",
+  "implementation_commit": "0150c19ad473b4364a71ac0691e36967bce2b82d8f56440e9c8beea033130f96",
+  "tests": {
+    "passed": 100,
+    "failed": 0,
+    "seconds": 5.06
+  },
+  "experiment": {
+    "status": "candidate_review_pending",
+    "version": "scope-pilot-v1",
+    "snapshot": 41,
+    "baseline_generation": 6,
+    "baseline_config_key": "0820b317561ef9d0dd87d5f59d7f66068e4b8c93ed6225cf6153943dc251566d",
+    "model": "qwen3.5:4b",
+    "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+    "prompt_sha256": "d52eb1bd3e65886dd73a4ba9223464d5b1572075d21020d754df2fcc80369bd4",
+    "scope": "fresh_corporate_windows_only",
+    "windows": 66,
+    "errors": 0,
+    "candidate_counts": {
+      "candidate_pending_semantic_review": 1
+    },
+    "output": "artifacts/evaluation/fresh-relation-scope-pilot.json"
+  },
+  "decision": "Do not promote. Inspect candidate record and exact source span before drawing a semantic conclusion; keep production generation 6. Continue independent evidence-bank review without making it depend on graph pilot success.",
+  "limitations": "This is an additional-predicate pilot, not a paired replacement experiment. Candidate is not semantically approved. No reviewed relationship gold, measured recall, precision, full pilot record or timing supplied. No local execution by assistant."
+}

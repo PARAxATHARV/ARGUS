@@ -272,3 +272,7 @@ Synchronized 232ceab; 91 tests passed in 5.20 s. Graph generation 6: 39 document
 ## Fresh graph proposal audit and scoped relation experiment
 
 92 tests passed (5.03 s) on c8a814d. All 161 fresh windows cached; 153 empty proposals, eight rejected (five supply agreements and three ownership), all bounded-span/cue failures. See [measurements](results/phase1/fresh-graph-cache-audit-summary.json). Source quotes establish investment/technology partnership/site association rather than these stronger predicates. Generation 6 unchanged. Added read-only additional-predicate pilot for 66 corporate windows, pinned graph/model, exact contiguous quote, conservative cue and uncertainty gate; no publication, alias expansion or score. Ten pending cases/15 positive atoms inspected; candidate compact packets (11 citations across cases) provided locally to student with exact offsets, independent review and absence audit still pending. No new tests executed or pilot results claimed.
+
+## Additional-predicate pilot measured
+
+100 tests passed (5.06 s) on 0150c19. Scope pilot completed 66 corporate windows, zero execution errors and one candidate pending semantic review. See [measurements](results/phase1/fresh-relation-scope-pilot-01.json). Do not promote: additional-predicate exploration is not a replacement or measured recall comparison, and the full candidate record has not yet been supplied. Generation 6 unchanged. Independent development-bank review and controlled baseline remain separate priorities.
