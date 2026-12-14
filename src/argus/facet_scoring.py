@@ -82,7 +82,10 @@ def score_case(gold, output, grade, corpus):
             invalid += 1
         rows.append({"index": index, "judgment": g["judgment"], "atom_ids": keys,
                      "semantic_citation_support": g["semantic_citation_support"]})
-    return {"case_id": gold["id"], "scope": "provisional_candidates" if checked else "draft",
+    stages = retrieval_stages(output, corpus, snapshot, day)
+    stages["cited"] = list(citations.values())
+    return {"retrieval_stages": stage_scores(list(atoms.values()), stages),
+            "case_id": gold["id"], "scope": "provisional_candidates" if checked else "draft",
             "required_facets_correct_and_sufficiently_cited": rate(len(sufficient), len(atoms)),
             "factual_recall": rate(len(correct), len(atoms)),
             "factual_precision": rate(supported_count, len(findings)),
@@ -91,6 +94,62 @@ def score_case(gold, output, grade, corpus):
                                               for a in atoms.values()), len(atoms)),
             "released_facts": len(report.get("supported_facts", [])) if checked else None,
             "reason": output["reason"], "judgments": rows}
+
+
+def retrieval_stages(output, corpus, snapshot, day):
+    """Reconstruct exact eligible spans; missing telemetry is unknown, not zero."""
+    stages = {"candidate": [], "reranked": [], "returned": []}
+    available = {"candidate": True, "reranked": True, "returned": True}
+    seen_refs = {}
+    def canonical(hit):
+        source = corpus.inspect(hit["evidence_id"], snapshot=snapshot, as_of=day)
+        if hit.get("document_id", source["document_id"]) != source["document_id"]:
+            raise ValueError("Trace document mismatch")
+        start, end = hit["span_start"], hit["span_end"]
+        if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(source["text"]):
+            raise ValueError("Trace offsets invalid")
+        return {**{k: source[k] for k in ("evidence_id", "document_id", "sha256", "anchor")},
+                **{k: source["metadata"][k] for k in ("title", "source_url", "publication_date")},
+                "span_start": start, "span_end": end, "text": source["text"][start:end]}
+    for event in output.get("events", []):
+        if event["event"] == "search":
+            diag = event.get("diagnostics", {})
+            for stage, key in (("candidate", "candidate_spans"), ("reranked", "reranked_spans")):
+                if key not in diag:
+                    available[stage] = False
+                else:
+                    stages[stage].extend(canonical(h) for h in diag[key])
+            for hit in event["hits"]:
+                citation = canonical(hit)
+                ref = hit["reference"]
+                if ref in seen_refs and seen_refs[ref] != citation["evidence_id"]:
+                    raise ValueError("Run reference changed source")
+                seen_refs[ref] = citation["evidence_id"]
+                stages["returned"].append(citation)
+        elif event["event"] == "read":
+            if seen_refs.get(event["reference"]) != event["evidence_id"]:
+                raise ValueError("Read of unobserved evidence")
+            stages["returned"].append(canonical({"evidence_id": event["evidence_id"],
+                                                "span_start": event["start"], "span_end": event["end"]}))
+        elif event["event"] == "graph_search":
+            for stage in available:
+                available[stage] = False
+    if "events" not in output:
+        available = {stage: False for stage in stages}
+    return {stage: spans if available[stage] else None for stage, spans in stages.items()}
+
+
+def stage_scores(atoms, stages):
+    result = {}
+    for stage, spans in stages.items():
+        if spans is None:
+            result[stage] = None
+            continue
+        values = [set_coverage(atom["evidence_sets"], spans) for atom in atoms]
+        result[stage] = {"coverage": rate(sum(values), len(values)),
+                         "complete_atoms": rate(sum(v == 1 for v in values), len(values)),
+                         "per_atom": {a["atom_id"]: value for a, value in zip(atoms, values, strict=True)}}
+    return result
 
 
 def main():

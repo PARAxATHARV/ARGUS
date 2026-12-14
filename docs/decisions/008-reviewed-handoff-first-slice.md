@@ -50,3 +50,5 @@ conflict, independent verification and aggregate paired scoring still due.
 Three fictional tests authored, not executed remotely. Real development
 bank, paired runs, live follow-up/repair evidence, baseline reproduction,
 private reviewer sign-off and exam PDF remain open. No bypass or promotion.
+
+Measured first live query: [result](../../results/phase4/checked-livent-student-summary.json). Direct lookup worked, publication withheld; no repair demonstrated. [Development comparison workflow](../phase5-development-facet-comparison.md) adds staged coverage and paired candidate scoring. Fresh reviewed development bank and diagnostic comparisons remain open.

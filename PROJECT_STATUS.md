@@ -228,3 +228,7 @@ CLIMATE-FEVER 7675 pairs, 1535 claims; DeBERTa macro F1 .394, unsupported accept
 ## Reviewed handoff 14 December — first implementation slice
 
 Verified starting branch SHA 76f1334f. Added development facet scorer, before/after reranker span telemetry and provisional live checked query/Streamlit path with one bounded repair and versioned citations. Publication remains withheld pending independently validated BMW policy. Three fictional tests authored, unrun remotely. See [handoff implementation record](docs/decisions/008-reviewed-handoff-first-slice.md) for precise incomplete gates. Step 0 local reproduction and Step 1 private custodian work pending; original exam PDF absent. No promotion or semantic gains claimed.
+
+## Reviewed handoff — live checked lookup measured
+
+Livent query: 21.879 s, 3 model/3 tool calls, 31 fused/reranked candidates, one independent entailment in 743 ms, no repair, zero released facts. See [measurements](results/phase4/checked-livent-student-summary.json). Added stage-separated evidence coverage and development bank freeze/run/grade/score workflow. Two new fictional tests authored, unrun remotely. Actual reviewed development bank, fresh confirmation families, matched diagnostics, live repair, contextual comparator, publication policy and private evaluation remain open. No Step 0 suite transcript in latest upload.
