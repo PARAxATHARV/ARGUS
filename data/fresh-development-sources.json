@@ -1,0 +1,173 @@
+[
+  {
+    "document_id": "bmw-jetti-investment",
+    "title": "BMW Group invests in novel process for copper extraction",
+    "issuer": "BMW Group",
+    "source_url": "https://www.press.bmwgroup.com/global/article/detail/T0406099EN/bmw-group-invests-in-novel-process-for-copper-extraction",
+    "publication_date": "2022-12-01",
+    "source_family": "bmw-jetti-pinto-valley",
+    "format": "html",
+    "access": "local_only",
+    "license": "Publisher material; local research copy only; redistribution rights unverified",
+    "split": "development",
+    "language": "en",
+    "limitations": "Investment in a technology company, not a mine offtake or shipment record.",
+    "markers": [
+      "Jetti Resources",
+      "copper extraction"
+    ]
+  },
+  {
+    "document_id": "jetti-financing-2021",
+    "title": "Jetti Resources Completes Financing Round Backed by Global Leaders in the Copper Mining Sector",
+    "issuer": "Jetti Resources",
+    "source_url": "https://www.jettiresources.com/2021/06/jetti-resources-completes-financing-round-backed-by-global-leaders-in-the-copper-mining-sector",
+    "publication_date": "2021-06-04",
+    "source_family": "bmw-jetti-pinto-valley",
+    "format": "html",
+    "access": "local_only",
+    "license": "Publisher material; local research copy only; redistribution rights unverified",
+    "split": "development",
+    "language": "en",
+    "limitations": "Supplier report of financing and commercial demonstration; does not establish BMW deliveries.",
+    "markers": [
+      "Pinto Valley",
+      "Arizona"
+    ]
+  },
+  {
+    "document_id": "capstone-pinto-leach",
+    "title": "Capstone to Expand Leaching at Pinto Valley; 300 to 350 MIbs of Low-Cost, Copper Cathode Production Potential",
+    "issuer": "Capstone Mining Corp.",
+    "source_url": "https://capstonecopper.com/news/capstone-to-expand-leaching-at-pinto-valley-300-to-350-mibs-of-low-cost-copper-cathode-production-potential/",
+    "publication_date": "2020-07-27",
+    "source_family": "bmw-jetti-pinto-valley",
+    "format": "html",
+    "access": "local_only",
+    "license": "Publisher material; local research copy only; redistribution rights unverified",
+    "split": "development",
+    "language": "en",
+    "limitations": "Operator report: per-area production metric and projected future recovery are different quantities.",
+    "markers": [
+      "Pinto Valley",
+      "Jetti",
+      "per area irrigated"
+    ]
+  },
+  {
+    "document_id": "bmw-pirelli-fsc",
+    "title": "Sustainable tires for BMW X5 Plug-in Hybrid",
+    "issuer": "BMW Group",
+    "source_url": "https://www.press.bmwgroup.com/usa/article/detail/T0332932EN_US/sustainable-tires-for-bmw-x5-plug-in-hybrid:-bmw-group-becomes-first-automotive-manufacturer-to-use-new-pirelli-tires-containing-fsc-certified-natural-rubber-and-rayon?language=en_US",
+    "publication_date": "2021-05-19",
+    "source_family": "bmw-pirelli-natural-rubber",
+    "format": "html",
+    "access": "local_only",
+    "license": "Publisher material; local research copy only; redistribution rights unverified",
+    "split": "development",
+    "language": "en",
+    "limitations": "Buyer announcement; certification and announced sourcing do not establish plantation-level traceability.",
+    "markers": [
+      "Pirelli",
+      "rayon",
+      "Rome"
+    ]
+  },
+  {
+    "document_id": "pirelli-fsc-tyre",
+    "title": "Pirelli produces the world's first FSC-certified tyre",
+    "issuer": "Pirelli",
+    "source_url": "https://press.pirelli.com/pirelli-produces-the-worlds-first-fsc-certified-tyre/",
+    "publication_date": "2021-05-19",
+    "source_family": "bmw-pirelli-natural-rubber",
+    "format": "html",
+    "access": "local_only",
+    "license": "Publisher material; local research copy only; redistribution rights unverified",
+    "split": "development",
+    "language": "en",
+    "limitations": "Same tyre launch as BMW announcement; not an independent corroboration of that joint announcement.",
+    "markers": [
+      "Pirelli",
+      "Rome",
+      "Georgia"
+    ]
+  },
+  {
+    "document_id": "pirelli-living-rubber",
+    "title": "Pirelli and the BMW Group together with BirdLife International initiate project to contribute to safeguarding Indonesia's natural ecosystem",
+    "issuer": "Pirelli / BMW Group / BirdLife International",
+    "source_url": "https://press.pirelli.com/pirelli-and-the-bmw-group-together-with-birdlife-international-initiate-project-to-contribute-to-safeguarding-indonesias-natural-ecosystem/",
+    "publication_date": "2021-10-28",
+    "source_family": "bmw-pirelli-natural-rubber",
+    "format": "html",
+    "access": "local_only",
+    "license": "Publisher material; local research copy only; redistribution rights unverified",
+    "split": "development",
+    "language": "en",
+    "limitations": "Joint project announcement. Project goals are not outcomes or proof of material shipments to BMW.",
+    "markers": [
+      "Hutan Harapan",
+      "BirdLife",
+      "PT Reki"
+    ]
+  },
+  {
+    "document_id": "eudr-original-2023",
+    "title": "Regulation (EU) 2023/1115, Article 38",
+    "issuer": "European Parliament and Council",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2023/1115/oj/eng",
+    "publication_date": "2023-06-09",
+    "source_family": "eu-deforestation-regulation",
+    "format": "html",
+    "access": "public",
+    "license": "EUR-Lex reuse notice applies to legal text; attribute source; preserve original version",
+    "split": "development",
+    "language": "en",
+    "limitations": "Original Official Journal Article 38 only. Historical application date, not the current law.",
+    "html_selector": "#art_38",
+    "markers": [
+      "30 December 2024",
+      "date of application"
+    ]
+  },
+  {
+    "document_id": "eudr-amendment-2024",
+    "title": "Regulation (EU) 2024/3234",
+    "issuer": "European Parliament and Council",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R3234",
+    "publication_date": "2024-12-23",
+    "source_family": "eu-deforestation-regulation",
+    "format": "html",
+    "access": "public",
+    "license": "EUR-Lex reuse notice applies to legal text; attribute source; preserve original version",
+    "split": "development",
+    "language": "en",
+    "limitations": "First amendment, not consolidated or current law. Distinguish publication, entry into force and application.",
+    "html_selector": "#document1",
+    "markers": [
+      "30 December 2025",
+      "30 June 2026",
+      "replaced"
+    ]
+  },
+  {
+    "document_id": "eudr-amendment-2025",
+    "title": "Regulation (EU) 2025/2650",
+    "issuer": "European Parliament and Council",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_202502650",
+    "publication_date": "2025-12-23",
+    "source_family": "eu-deforestation-regulation",
+    "format": "html",
+    "access": "public",
+    "license": "EUR-Lex reuse notice applies to legal text; attribute source; preserve original version",
+    "split": "development",
+    "language": "en",
+    "limitations": "Second amendment; read operative Article 38 substitution and paragraph 3 exceptions. No claim of later legal completeness.",
+    "html_selector": "#document1",
+    "markers": [
+      "30 December 2026",
+      "Article",
+      "replaced"
+    ]
+  }
+]

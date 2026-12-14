@@ -1,0 +1,420 @@
+[
+  {
+    "id": "fresh-jetti-exact",
+    "question": "Which company was the target of BMW Group's December 2022 investment in novel copper extraction technology?",
+    "category": "exact",
+    "as_of": "2022-12-31",
+    "answerability": "answerable",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "BMW announced an investment in Jetti Resources.",
+        "source_hints": [
+          [
+            {
+              "document": "bmw-jetti-investment",
+              "terms": [
+                "Jetti Resources",
+                "invest"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-jetti-chain",
+    "question": "Identify the company BMW backed for copper recovery in December 2022, then identify the mine where that company demonstrated its technology commercially and the mine operator according to the June 2021 financing announcement. Cite each link.",
+    "category": "multi_hop",
+    "as_of": "2022-12-31",
+    "answerability": "answerable",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "BMW backed Jetti Resources.",
+        "source_hints": [
+          [
+            {
+              "document": "bmw-jetti-investment",
+              "terms": [
+                "Jetti Resources",
+                "invest"
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "atom_id": "A2",
+        "claim": "Jetti reported its commercial demonstration at Pinto Valley.",
+        "source_hints": [
+          [
+            {
+              "document": "jetti-financing-2021",
+              "terms": [
+                "Pinto Valley",
+                "commercially"
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "atom_id": "A3",
+        "claim": "The financing announcement identifies Capstone Mining as the operator.",
+        "source_hints": [
+          [
+            {
+              "document": "jetti-financing-2021",
+              "terms": [
+                "Capstone Mining",
+                "Pinto Valley"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-capstone-metric",
+    "question": "How should the reported improvement in copper output at the leach operation be interpreted: total mine output or output relative to the irrigated area? Use Capstone's July 2020 report.",
+    "category": "semantic",
+    "as_of": "2020-07-31",
+    "answerability": "answerable",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "Capstone reported a doubling of copper cathode production per irrigated area, not a doubling of total mine production.",
+        "source_hints": [
+          [
+            {
+              "document": "capstone-pinto-leach",
+              "terms": [
+                "doubled",
+                "per area irrigated"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-jetti-absent",
+    "question": "How many tonnes of copper from Pinto Valley had been physically delivered to BMW under the announced December 2022 investment by the end of 2022?",
+    "category": "abstention",
+    "as_of": "2022-12-31",
+    "answerability": "unanswerable",
+    "claims": [],
+    "gaps": [
+      "No verified shipment-level quantity or physical delivery link to BMW in the reviewed source family; review entire eligible corpus for equivalents before approval."
+    ],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-rubber-certification",
+    "question": "What two certified feedstocks were used in the tyres announced for the BMW plug-in hybrid in May 2021, and which certification organisation was named?",
+    "category": "exact",
+    "as_of": "2021-05-31",
+    "answerability": "answerable",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "Natural rubber and rayon were the named certified materials.",
+        "source_hints": [
+          [
+            {
+              "document": "bmw-pirelli-fsc",
+              "terms": [
+                "natural rubber",
+                "rayon"
+              ]
+            }
+          ],
+          [
+            {
+              "document": "pirelli-fsc-tyre",
+              "terms": [
+                "natural rubber",
+                "rayon"
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "atom_id": "A2",
+        "claim": "The named certification organisation was the Forest Stewardship Council.",
+        "source_hints": [
+          [
+            {
+              "document": "bmw-pirelli-fsc",
+              "terms": [
+                "Forest Stewardship Council"
+              ]
+            }
+          ],
+          [
+            {
+              "document": "pirelli-fsc-tyre",
+              "terms": [
+                "Forest Stewardship Council"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-rubber-facility",
+    "question": "At which US factory did Pirelli plan to produce the newly certified tyres in its May 2021 announcement?",
+    "category": "semantic",
+    "as_of": "2021-05-31",
+    "answerability": "answerable",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "The announced factory was Pirelli's Rome, Georgia facility.",
+        "source_hints": [
+          [
+            {
+              "document": "pirelli-fsc-tyre",
+              "terms": [
+                "Rome",
+                "Georgia"
+              ]
+            }
+          ],
+          [
+            {
+              "document": "bmw-pirelli-fsc",
+              "terms": [
+                "Rome",
+                "Georgia"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-rubber-project",
+    "question": "Which local consortium was named as coordinating the Indonesian conservation project announced by BMW, Pirelli and BirdLife in October 2021, and where was the project located?",
+    "category": "semantic",
+    "as_of": "2021-10-31",
+    "answerability": "answerable",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "PT Restorasi Ekosistem Indonesia (PT Reki) was named as the coordinating local consortium.",
+        "source_hints": [
+          [
+            {
+              "document": "pirelli-living-rubber",
+              "terms": [
+                "PT Reki"
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "atom_id": "A2",
+        "claim": "The project was located in the Hutan Harapan rainforest on Sumatra.",
+        "source_hints": [
+          [
+            {
+              "document": "pirelli-living-rubber",
+              "terms": [
+                "Hutan Harapan",
+                "Sumatra"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-rubber-partial",
+    "question": "What conservation area did the October 2021 announcement target, and how much of that area had actually been conserved by the end of October 2021?",
+    "category": "abstention",
+    "as_of": "2021-10-31",
+    "answerability": "partial",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "The announced target was 2,700 hectares without deforestation.",
+        "source_hints": [
+          [
+            {
+              "document": "pirelli-living-rubber",
+              "terms": [
+                "2,700 hectares"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [
+      "The announcement does not verify how much had actually been conserved by that cutoff; review other eligible evidence."
+    ],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-eudr-temporal",
+    "question": "At the end of 2024, what was the general application date specified by Article 38(2) of Regulation (EU) 2023/1115 as amended, rather than the date in its original text?",
+    "category": "temporal",
+    "as_of": "2024-12-31",
+    "answerability": "answerable",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "The 2024 amendment set the general Article 38(2) application date to 30 December 2025.",
+        "source_hints": [
+          [
+            {
+              "document": "eudr-amendment-2024",
+              "terms": [
+                "30 December 2025",
+                "Subject to paragraph"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  },
+  {
+    "id": "fresh-eudr-revision",
+    "question": "Do the general Article 38(2) application dates in the original 2023 deforestation regulation and its December 2025 amendment constitute a simultaneous same-scope conflict, or a revision? State both dates and cite the operative provisions.",
+    "category": "context",
+    "as_of": "2025-12-31",
+    "answerability": "answerable",
+    "claims": [
+      {
+        "atom_id": "A1",
+        "claim": "The original Article 38(2) specified 30 December 2024.",
+        "source_hints": [
+          [
+            {
+              "document": "eudr-original-2023",
+              "terms": [
+                "30 December 2024",
+                "Subject to paragraph"
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "atom_id": "A2",
+        "claim": "The 2025 amendment replaced Article 38 and set 30 December 2026 as the general paragraph 2 date.",
+        "source_hints": [
+          [
+            {
+              "document": "eudr-amendment-2025",
+              "terms": [
+                "30 December 2026",
+                "Subject to paragraph"
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "atom_id": "A3",
+        "claim": "These dates represent a legal revision, not simultaneous incompatible obligations.",
+        "source_hints": [
+          [
+            {
+              "document": "eudr-original-2023",
+              "terms": [
+                "30 December 2024"
+              ]
+            },
+            {
+              "document": "eudr-amendment-2025",
+              "terms": [
+                "Article",
+                "replaced",
+                "30 December 2026"
+              ]
+            }
+          ]
+        ]
+      }
+    ],
+    "gaps": [],
+    "conflicts": [],
+    "split": "development",
+    "author": "ai:ChatGPT",
+    "reviewer": "",
+    "review_status": "pending",
+    "review_note": ""
+  }
+]

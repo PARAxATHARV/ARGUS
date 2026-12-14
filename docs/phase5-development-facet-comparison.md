@@ -49,3 +49,5 @@ lock, failure/resume support, and private final evaluator remain pending.
 Two fictional unit tests authored, not run remotely.
 
 Follow-up: [paired packet diagnostics](phase5-packet-diagnostics.md) implements the separate evidence-availability and same-packet synthesis comparisons. Actual reviewed development bank and local runs still pending.
+
+New development source preparation: [Step 1 acquisition](phase1-fresh-development.md). Ten pending questions, three family groups. Do not freeze before actual source/semantic review; fresh confirmation families still needed.

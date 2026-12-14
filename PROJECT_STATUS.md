@@ -236,3 +236,7 @@ Livent query: 21.879 s, 3 model/3 tool calls, 31 fused/reranked candidates, one 
 ## Reviewed handoff — live repair measured and paired packet diagnostic
 
 Mt Marion: seven model/seven tool calls, 71.987 s, one live read follow-up and two checked proposals. Same draft digest and neutral/entailment labels; no demonstrated semantic correction. Full claims absent from supplied transcript; no suite output. See [measurements](results/phase4/checked-mt-marion-repair-student-summary.json). Implemented development-only paired packet diagnostic (production/direct, reviewed minimal/direct, production/structured) with identical checked tools, verifier and budgets. Two fixture tests unrun remotely. Reviewed development bank and fresh families, independent custodian, contextual comparator, publication validation and final evaluation remain open. No live policy change.
+
+## Reviewed handoff Step 1 — fresh development acquisition
+
+Three new development family groups / nine official HTML sources identified: Jetti/Pinto Valley, Pirelli natural rubber, EUDR original and two amendments. Added local acquisition/preflight and exact-offset review packet preparation; ten AI-authored pending development question proposals. No source bytes fetched or ingested by ChatGPT, no independent review or final gold. Two fixture tests unrun remotely. Snapshot 32 remains baseline. New source bytes, extraction review, family audit, ingestion, graph refresh, 30-query target and fresh confirmation families remain open. See [protocol](docs/phase1-fresh-development.md).
