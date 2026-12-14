@@ -27,6 +27,18 @@
         "source_url": "https://www.press.bmwgroup.com/global/article/attachment/T0406099EN/570494",
         "format": "pdf",
         "accept": "application/pdf"
+      },
+      {
+        "label": "BMW announcement link published by Jetti (English article ID)",
+        "source_url": "https://www.press.bmwgroup.com/global/article/detail/T0406099EN?language=en",
+        "format": "html"
+      },
+      {
+        "label": "Jetti's dated excerpt of BMW investment announcement; not full BMW release",
+        "source_url": "https://www.jettiresources.com/2022/12/bmw-group-invests-in-novel-process-for-copper-extraction",
+        "format": "html",
+        "issuer": "Jetti Resources",
+        "limitations": "Investee-published excerpt of the BMW announcement dated 1 December 2022, linking the original BMW release. Not an independent second origin or complete BMW press release. Supports the reported investment, not mine offtake or shipments."
       }
     ]
   },
@@ -71,6 +83,18 @@
         "label": "Capstone-issued release on publisher-linked Business Wire",
         "source_url": "https://www.businesswire.com/news/home/20200727005208/en/",
         "format": "html"
+      },
+      {
+        "label": "Capstone original archived PDF cited by USGS and Capstone technical report",
+        "source_url": "https://s25.q4cdn.com/701614211/files/doc_news/archive/f0dfe538-cf6d-4dbd-a614-40426be7207b.pdf",
+        "format": "pdf",
+        "accept": "application/pdf"
+      },
+      {
+        "label": "Business Wire distributed Capstone release reproduced on MarketScreener",
+        "source_url": "https://www.marketscreener.com/quote/stock/CAPSTONE-MINING-1409597/news/Capstone-Mining-to-Expand-Leaching-at-Pinto-Valley-300-to-350-MIbs-of-Low-Cost-Copper-Cathode-Pr-30995302/",
+        "format": "html",
+        "limitations": "Issuer release syndicated by Business Wire on MarketScreener, dated July 27 2020; same underlying report, not independent corroboration. Review extraction to exclude contemporary financial data, navigation and unrelated content. Only original report text is eligible for historical questions."
       }
     ]
   },

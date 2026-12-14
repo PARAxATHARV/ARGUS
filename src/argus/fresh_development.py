@@ -31,7 +31,7 @@ def endpoint_candidates(row):
     primary = {k: v for k, v in row.items() if k != "alternatives"}
     yield primary
     allowed = {"label", "source_url", "format", "accept", "accept_language",
-               "html_selector", "html_exclude_selector"}
+               "html_selector", "html_exclude_selector", "issuer", "limitations"}
     for alternative in row.get("alternatives", []):
         if set(alternative) - allowed or not alternative.get("label") or not alternative.get("source_url"):
             raise ValueError("Invalid acquisition endpoint descriptor")
@@ -42,7 +42,7 @@ def endpoint_candidates(row):
                     candidate.pop(key, None)
         candidate["endpoint_label"] = alternative["label"]
         candidate["catalog_url"] = primary["source_url"]
-        candidate["limitations"] = (primary["limitations"] + " Acquisition edition: "
+        candidate["limitations"] = (candidate.get("limitations", "") + " Acquisition edition: "
                                     + alternative["label"] + ". Original catalog URL: "
                                     + primary["source_url"] + ".")
         yield candidate

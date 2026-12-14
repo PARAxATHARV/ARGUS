@@ -122,3 +122,40 @@ uv run --offline --frozen --no-sync python -m argus.fresh_development prepare
 ```
 Only after all nine are prepared, inspect parsed preview and family scope
 before ingestion. Two new fixture tests authored, not locally executed.
+
+## Second acquisition attempt and targeted correction
+
+Student measured 89 passing / 1 failing tests in 5.20 s and seven successful
+preflight files, including all three official CELLAR legal acts. See
+[measurements](../results/phase1/fresh-development-acquisition-02.json). Fix the optional limitations KeyError using the
+DocumentInput default semantics. Existing failing regression retained and one
+additional provenance fixture added.
+
+The original BMW and Capstone endpoints remain unsuccessful. Append (never
+reorder, so prior cached receipt paths remain valid) the exact BMW link from
+Jetti's dated announcement, then the Jetti-hosted excerpt
+https://www.jettiresources.com/2022/12/bmw-group-invests-in-novel-process-for-copper-extraction .
+This is a distinct, partial investee publication of the same event, not the
+full BMW release. If selected, the manifest records Jetti as issuer and
+the narrower scope; review whether the required investment facets are
+supported. No other BMW facts may be attributed to missing text.
+
+For Capstone append the original archived PDF URL cited in USGS's Copper
+2020 Minerals Yearbook and Capstone's technical report, then the Business
+Wire release reproduced on MarketScreener
+https://www.marketscreener.com/quote/stock/CAPSTONE-MINING-1409597/news/Capstone-Mining-to-Expand-Leaching-at-Pinto-Valley-300-to-350-MIbs-of-Low-Cost-Copper-Cathode-Pr-30995302/ .
+The latter is syndicated content of the same event. If selected, source
+URL and limitations explicitly identify the syndication. It contains
+unrelated contemporary financial data: inspect the parsed preview and
+scope to the historical article before ingestion, using a local reviewed
+catalog selector and a fresh staging directory if necessary. Neither
+alternate is an independent corroboration. No changes to content markers,
+existing files or family IDs. No raw publisher bytes committed.
+
+Assistant direct curl attempts for Jetti and Capstone archive failed DNS
+resolution. The official archive download and Mac parser compatibility
+are not verified. Jetti and MarketScreener article content was verified
+through web reading, not raw downloads. No fabricated replacements or
+approval. All nine still required for this prepared batch; no manifest
+if an acquisition fails. Run tests and prepare again in the existing
+staging directory. Actual source review remains mandatory.

@@ -85,3 +85,19 @@ def test_preparation_preserves_failed_primary_and_records_alternate(tmp_path, mo
     receipt = json.loads((raw / "sample.alt-1.html.receipt.json").read_text())
     assert receipt["catalog_url"] == row["source_url"]
     assert receipt["sha256"] == manifest["expected_sha256"]
+
+
+def test_catalog_alternate_records_excerpt_issuer_and_scope():
+    from argus.fresh_development import endpoint_candidates
+    row = {"source_url":"https://example.org/original","format":"html",
+           "issuer":"Original issuer","source_family":"same-event","markers":["Graphite"],
+           "alternatives":[{"label":"Partner excerpt","format":"html",
+                            "source_url":"https://example.org/excerpt",
+                            "issuer":"Partner","limitations":"Partial excerpt, not full release."}]}
+    original, alternate = list(endpoint_candidates(row))
+    assert "limitations" not in original
+    assert alternate["issuer"] == "Partner"
+    assert alternate["source_family"] == original["source_family"]
+    assert alternate["markers"] == original["markers"]
+    assert alternate["limitations"].startswith("Partial excerpt, not full release.")
+    assert original["issuer"] == "Original issuer"

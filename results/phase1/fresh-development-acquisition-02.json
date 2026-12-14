@@ -1,0 +1,68 @@
+{
+  "source": "Student Mac terminal transcript",
+  "implementation_commit": "f0a69c976855301ce38006875a976978f658fd7fdfd5fc435d6f3e9a18abd4c7",
+  "tests": {
+    "passed": 89,
+    "failed": 1,
+    "seconds": 5.2,
+    "failure": "endpoint_candidates accesses optional limitations via primary['limitations']"
+  },
+  "status": "incomplete_no_manifest_created",
+  "successful_preflight": [
+    {
+      "document_id": "jetti-financing-2021",
+      "sha256": "929fdea9d55dfeba15eedf58968041a49e832a1dcffe26898cf195c97d0f1730",
+      "spans": 1
+    },
+    {
+      "document_id": "bmw-pirelli-fsc",
+      "sha256": "a33b1293e326a427795e3c7a026f5c641aef6a6d6ee446bd0cbb8fda5647ff56",
+      "spans": 2
+    },
+    {
+      "document_id": "pirelli-fsc-tyre",
+      "sha256": "b1132b7760c6891a641177fa6b900497a52968915e150501e0fd07e9424ab96f",
+      "spans": 3
+    },
+    {
+      "document_id": "pirelli-living-rubber",
+      "sha256": "bab0b06b697f0a5cd3986f5016b08e5f1150000207f040af171ea54942f4e673",
+      "spans": 3
+    },
+    {
+      "document_id": "eudr-original-2023",
+      "sha256": "fc30a30a1b6701800ad8abeb63e1d606769a4128bc97ddb2e481ee4bf6057259",
+      "spans": 1,
+      "endpoint": "CELLAR 32023R1115"
+    },
+    {
+      "document_id": "eudr-amendment-2024",
+      "sha256": "16fbf4deed26a264fd89daac18c657f01fe9ead90be23de777ba486885732a63",
+      "spans": 1,
+      "endpoint": "CELLAR 32024R3234"
+    },
+    {
+      "document_id": "eudr-amendment-2025",
+      "sha256": "f9a2440227c4231d359e2816d9fc17bf59643dd1f3c7fa6ff31320180037ae27",
+      "spans": 1,
+      "endpoint": "CELLAR 32025R2650"
+    }
+  ],
+  "failures": [
+    {
+      "document_id": "bmw-jetti-investment",
+      "errors": [
+        "Two HTML responses missing markers",
+        "PDF response not parseable"
+      ]
+    },
+    {
+      "document_id": "capstone-pinto-leach",
+      "errors": [
+        "403",
+        "Business Wire timeout"
+      ]
+    }
+  ],
+  "limitations": "Seven content preflight passes only; source scope, extraction and semantic review pending. Assistant direct downloads failed DNS resolution. No ingestion."
+}

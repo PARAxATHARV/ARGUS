@@ -248,3 +248,7 @@ Three new development family groups / nine official HTML sources identified: Jet
 ## Automated source acquisition retry
 
 Added explicit same-release alternatives: BMW English article and official PDF, Capstone publisher-linked Business Wire release, original CELEX acts through official CELLAR API. Preserve all earlier files and receipts, actual source endpoint, markers and family IDs; no manifest if any document still fails. Assistant direct byte downloads failed; no local documents acquired/ingested and no validation weakened. Two fixture tests authored/unrun. Source review and new snapshot remain pending.
+
+## Fresh acquisition attempt 2
+
+89 pass/1 fail (optional limitations KeyError), seven of nine preflight passes, all three CELLAR acts acquired. See [measurements](results/phase1/fresh-development-acquisition-02.json). Fixed metadata default and appended explicitly attributed Jetti excerpt and Capstone archive/syndication candidates; prior receipt paths unchanged. One new provenance test; local validation pending. Raw downloads unavailable to assistant (DNS), source scope and family review pending. No new snapshot.
