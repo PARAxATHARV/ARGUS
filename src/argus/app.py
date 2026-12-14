@@ -14,6 +14,7 @@ st.title("BMW ARGUS")
 with st.form("investigation"):
     question = st.text_area("Question", max_chars=1200)
     as_of = st.date_input("Source publication cutoff (optional)", value=None)
+    checked = st.checkbox("Live checked investigation (provisional)", value=True)
     submitted = st.form_submit_button("Investigate", type="primary")
 
 if submitted:
@@ -21,7 +22,7 @@ if submitted:
     st.session_state.pop("claim_checks", None)
     try:
         with st.spinner("Searching the local corpus…"):
-            result = asyncio.run(investigate(question, as_of=as_of))
+            result = asyncio.run(investigate(question, as_of=as_of, checked=checked))
             write_trace(result, TRACE_DIR)
             st.session_state["investigation"] = result
     except (OSError, sqlite3.Error, ValueError) as exc:
@@ -33,7 +34,21 @@ if result := st.session_state.get("investigation"):
     generation = result.get("graph_generation")
     graph_label = f" · Graph generation {generation}" if generation is not None else ""
     st.caption(f"Corpus snapshot {result['snapshot']} · {result['model']}{graph_label}")
-    if report := result["report"]:
+    report = result["report"]
+    if report and report.get("schema") == "argus-checked-report-v1":
+        st.warning("Checked assessment: " + report["status"] + " — no validated BMW publication policy.")
+        st.caption("Stop: " + result["reason"] + " · Run: " + result["run_id"])
+        for claim in report["provisional_claims"]:
+            st.text(claim["claim"])
+            st.caption("Withheld · " + claim["status"] + " · " + ", ".join(claim["references"]))
+        st.subheader("Gaps and uncertainty")
+        for gap in report["gaps"] + report["uncertainty"]:
+            st.text(gap)
+        for ref, citation in report["cited_evidence"].items():
+            with st.expander(ref + " · " + citation["title"]):
+                st.text(citation["text"])
+                st.caption(str(citation["publication_date"]) + " · " + citation["anchor"])
+    elif report:
         st.warning("Unverified draft. Review each claim against its source passage.")
         if report["findings"] and st.button("Check claims locally"):
             from argus.verifier import DebertaNLI, check_claims

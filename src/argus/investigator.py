@@ -517,6 +517,7 @@ async def investigate(
     retrieval_mode: Literal["adaptive", "unified", "legacy"] | None = None,
     decode_submission_arrays: bool = False,
     enable_source_followup: bool = False,
+    checked: bool = False,
 ) -> dict:
     if retrieval_mode is None:
         retrieval_mode = ("legacy" if strategy != "agent" or enable_enhanced_search or enable_reranker
@@ -527,6 +528,8 @@ async def investigate(
         raise ValueError("Contextual retrieval modes require agent strategy and include learned reranking")
     if enable_source_followup and retrieval_mode != "adaptive":
         raise ValueError("Source follow-up requires adaptive retrieval")
+    if checked and (strategy != "agent" or retrieval_mode != "adaptive" or enable_checkpoints or decode_submission_arrays):
+        raise ValueError("Checked mode requires adaptive retrieval without legacy recovery experiments")
     question = question.strip()
     if not 1 <= len(question) <= 1200:
         raise ValueError("An investigation question must be between 1 and 1200 characters.")
@@ -550,13 +553,20 @@ async def investigate(
     graph = RelationshipIndex.open(corpus, pinned_snapshot, graph_generation) if use_graph and strategy == "agent" else None
     if graph_generation is not None and graph is None:
         raise ValueError(f"Graph generation {graph_generation} is unavailable for snapshot {pinned_snapshot}.")
-    run = InvestigationRun(corpus, pinned_snapshot, as_of=as_of, graph=graph, enable_reranker=enable_reranker,
+    run_type = InvestigationRun
+    if checked:
+        from argus.report_verification import CheckedRun, CHECKED_POLICY, checked_tools
+        run_type = CheckedRun
+    run = run_type(corpus, pinned_snapshot, as_of=as_of, graph=graph, enable_reranker=enable_reranker,
                            model_cache=model_cache, limits=limits,
                            enable_enhanced_search=enable_enhanced_search, retrieval_mode=retrieval_mode,
                            enable_source_followup=enable_source_followup)
     tools = investigation_tools(run, checkpoints=enable_checkpoints)
     messages = [{"role": "user", "content": question}]
     policy = POLICY
+    if checked:
+        tools = checked_tools(run, tools)
+        policy += CHECKED_POLICY
     if retrieval_mode in {"adaptive", "unified"}:
         retrieval_instruction = (
             "Use search_evidence. You choose the methods list for each search: bm25, dense, graph, or any combination. "
@@ -619,13 +629,16 @@ async def investigate(
             submission_message=("Call submit_report. Every finding needs at least one reference returned in this "
                                 f"run. Put missing facts only in gaps. {GAP_RULE}"),
             reserve_submission=True,
-            recover_submission=run.recover_submission,
+            recover_submission=None if checked else run.recover_submission,
             decode_submission=run.accept_serialized_submission if decode_submission_arrays else None,
         )
         reason = await run_bounded_agent(agent, run, {"messages": messages})
     else:
         run.record("stop", reason=reason)
+    if checked and run.report is None:
+        run.close(reason)
     return {
+        "checked": checked,
         "run_id": run.run_id, "question": question, "snapshot": pinned_snapshot,
         "as_of": as_of.isoformat() if as_of else None, "model": model_name,
         "context_tokens": context_tokens,

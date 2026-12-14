@@ -176,6 +176,8 @@ def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
     complete_paths = [p for p in paths if set(p["chunks"]) <= returned]
     info["complete_returned_paths"] = len(complete_paths)
     info["returned_paths"] = complete_paths
+    def spans(items):
+        return [{k: hit[k] for k in ("evidence_id", "document_id", "span_start", "span_end")} for hit in items]
     return {"snapshot": snapshot, "strategy": VERSION, "hits": hits,
             "diagnostics": {"version": VERSION, "selected_methods": list(methods),
                             "document_scope": document_id,
@@ -183,6 +185,7 @@ def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
                             "lexical_candidates": len(lexical),
                             "dense_candidates": len(dense), "fused_candidates": len(fused),
                             "reranked_candidates": len(ranked),
+                            "candidate_spans": spans(fused), "reranked_spans": spans(ranked),
                             "unscored_candidates": sum(h["relevance_logit"] is None for h in ranked),
                             "graph": info, "parent_expansions": sum(
                                 h["span_start"] != h["child_span_start"] or h["span_end"] != h["child_span_end"]

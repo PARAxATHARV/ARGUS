@@ -224,3 +224,7 @@ Preserve ADR 007: optional climate passage BERT, experimental ANLI BERT, agent-s
 ## External transfer measured; frozen BMW evaluation preparation
 
 CLIMATE-FEVER 7675 pairs, 1535 claims; DeBERTa macro F1 .394, unsupported acceptance 1.57%, false rejection 90.68%; ANLI BERT macro F1 .337. Neither publication-ready. See [measurements](results/phase4/climate-transfer-student-summary.json). Added local reviewed-question validation and [frozen evaluation preparation](docs/phase5-frozen-preparation.md). No independent gold yet, no held-out corpus assembled, no new local tests by assistant. No pytest transcript supplied for transfer commit.
+
+## Reviewed handoff 14 December — first implementation slice
+
+Verified starting branch SHA 76f1334f. Added development facet scorer, before/after reranker span telemetry and provisional live checked query/Streamlit path with one bounded repair and versioned citations. Publication remains withheld pending independently validated BMW policy. Three fictional tests authored, unrun remotely. See [handoff implementation record](docs/decisions/008-reviewed-handoff-first-slice.md) for precise incomplete gates. Step 0 local reproduction and Step 1 private custodian work pending; original exam PDF absent. No promotion or semantic gains claimed.
