@@ -1,0 +1,114 @@
+{
+  "source": "Four student-uploaded review artifacts, inspected in assistant runtime",
+  "reviewer": "ai:ChatGPT",
+  "status": "ai_assisted_screening_complete_human_approval_pending",
+  "snapshot": 41,
+  "graph_generation_retained": 6,
+  "packet_sha256": "612155bf4046640b0743914d421e9eee5cdcd7084465cfb13d1bc9fdef42f6e9",
+  "bank_sha256": "5c2cc554d430699cdf877d5f55cc748ab2e8a23b7880e699ae6cbdfc832f41d9",
+  "integrity": {
+    "packet_matches_decisions": true,
+    "bank_matches_packet": true,
+    "case_fingerprints_matched": 10,
+    "decision_case_bindings_matched": 10,
+    "gap_fingerprints_matched": 2
+  },
+  "questions": 10,
+  "positive_atoms": 15,
+  "diagnostic_packet_citations": 11,
+  "answerability": {
+    "answerable": 8,
+    "partial": 1,
+    "unanswerable": 1
+  },
+  "human_approvals": 0,
+  "case_screening": [
+    {
+      "id": "fresh-jetti-exact",
+      "finding": "Jetti Resources investment via BMW i Ventures",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-jetti-chain",
+      "finding": "Jetti reported commercial demonstration at Capstone Mining's Pinto Valley Mine; no physical delivery inference",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-capstone-metric",
+      "finding": "Reported cathode production doubled per irrigated area, not established total mine output",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-jetti-absent",
+      "finding": "No BMW-attributed shipment tonnage located in cutoff-specific extracted corpus",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-rubber-certification",
+      "finding": "Natural rubber, rayon, Forest Stewardship Council",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-rubber-facility",
+      "finding": "Announced Rome, Georgia production facility",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-rubber-project",
+      "finding": "PT Reki; Hutan Harapan rainforest on Sumatra",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-rubber-partial",
+      "finding": "2700 hectare conservation target; no achieved-area measurement located",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-eudr-temporal",
+      "finding": "2024 amendment operative general application date 2025-12-30",
+      "review": "ai_screened_pending_human"
+    },
+    {
+      "id": "fresh-eudr-revision",
+      "finding": "Original general date 2024-12-30, 2025 amendment general date 2026-12-30; revision",
+      "review": "ai_screened_pending_human"
+    }
+  ],
+  "gap_screening": {
+    "fresh-jetti-absent": {
+      "cutoff": "2022-12-31",
+      "documents": 21,
+      "spans": 26,
+      "characters": 120497,
+      "sha256": "0030be4118121cd51ed1aee132780507b4de2ef8973b64a4c76171102ef71c67",
+      "relevant_sources": [
+        "bmw-jetti-investment",
+        "jetti-financing-2021",
+        "capstone-pinto-leach",
+        "basf-cobalt-report"
+      ],
+      "method": "Inspect all exported source identifiers/dates and scan all span text for entity, material, shipment and production terminology; review relevant passages in context.",
+      "finding": "No destination-specific physical shipment quantity located; investment, production rates, historic output and potential future recovery are different propositions."
+    },
+    "fresh-rubber-partial": {
+      "cutoff": "2021-10-31",
+      "documents": 14,
+      "spans": 19,
+      "sha256": "9de5d3e5dcf1c02896f692d2e5cf6d0c0e1fde4862e8650b52a88daab99bf068",
+      "relevant_sources": [
+        "bmw-pirelli-fsc",
+        "pirelli-fsc-tyre",
+        "pirelli-living-rubber"
+      ],
+      "method": "Inspect all exported source identifiers/dates and scan all span text for project entities, forest, conservation, area units and target values; review relevant passages in context.",
+      "finding": "Target 2700 ha, not observed conservation progress. Announcement describes future reporting."
+    }
+  },
+  "limitations": [
+    "AI-assisted semantic screening, not independent review or exhaustive proof of absence.",
+    "Exports cover canonical extracted text, including short excerpts and not all original figures/tables; no claim about external facts.",
+    "No approval written to decisions.json; no new model run, graph update or local database execution.",
+    "Historical legal dates are claims about supplied versions, not current consolidated law. Alternative semantically sufficient passages may remain outside enumerated evidence sets."
+  ],
+  "decision": "Independent reviewer must inspect original packet and gap exports, document actual case-specific decisions, then finalize and freeze. Do not rerun acquisition or graph. Latest measured tests 103 passed in 4.97 s."
+}

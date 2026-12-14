@@ -284,3 +284,7 @@ Full pilot output inspected: 65 empty windows, one BMW Group invests_in Jetti Re
 ## Independent development review preparation measured
 
 103 tests passed (4.97 s) on 0ad0ffb. Local review preparation validated ten pending cases and their canonical citations/compact packets on snapshot 41. Complete cutoff-specific gap exports: Jetti delivery question 21 documents/26 spans; rubber achieved-area question 14 documents/19 spans. See [measurements](results/phase1/fresh-development-review-preparation.json). Actual exported text and independent human decisions pending. No automatic absence certification, approved bank, freeze or agent evaluation. Keep graph generation 6 unchanged.
+
+## AI-assisted development review screening
+
+All four uploaded review artifacts checked: packet/bank fingerprints, 10 case/decision bindings and two gap-export fingerprints match. All 15 positive atom candidates screened; no contrary delivery quantity or achieved-area result located in cutoff-specific extracted text. See [screening](results/phase1/fresh-development-review-screening.json) and [reviewer guide](docs/fresh-development-reviewer-guide.md). All ten decisions remain pending, zero human approvals. No full-real-world absence claim, private gold, evaluation freeze, model run or graph modification. Latest tests remain 103/4.97 s.
