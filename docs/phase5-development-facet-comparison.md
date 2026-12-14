@@ -47,3 +47,5 @@ needs implementation and new reviewed cases. Full conflict, abstention
 and retrieval ranking metrics, comprehensive configuration/population
 lock, failure/resume support, and private final evaluator remain pending.
 Two fictional unit tests authored, not run remotely.
+
+Follow-up: [paired packet diagnostics](phase5-packet-diagnostics.md) implements the separate evidence-availability and same-packet synthesis comparisons. Actual reviewed development bank and local runs still pending.

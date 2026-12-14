@@ -1,0 +1,90 @@
+{
+  "source": "Student Mac terminal transcript starts mid-trace; full report and suite output absent",
+  "implementation_commit": "5add24d0a24789662753d76325f6486c15b63251dea4afcf7e056bdecfa2c342",
+  "run_id": "3df2da02f94a4225b2a082f4f88392c0",
+  "model": "qwen3.5:4b",
+  "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "elapsed_ms": 71987,
+  "model_calls": 7,
+  "tool_calls": 7,
+  "searches": 2,
+  "returned_references": 6,
+  "fused_candidates": [
+    31,
+    35
+  ],
+  "reranked_candidates": [
+    31,
+    35
+  ],
+  "selected_methods": [
+    [
+      "bm25",
+      "dense"
+    ],
+    [
+      "bm25",
+      "dense"
+    ]
+  ],
+  "graph_traversals": 0,
+  "proposals": 2,
+  "draft_sha256": "8217e1c7bca6aafca18734698a0f06779dd58415a0ea45673423137cc7eb74e3",
+  "facets": [
+    {
+      "id": "F1",
+      "references": [
+        "E3"
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "F2",
+      "references": [
+        "E4"
+      ],
+      "depends_on": []
+    }
+  ],
+  "verifier_pairs": 4,
+  "labels": [
+    [
+      "neutral",
+      "entailment"
+    ],
+    [
+      "neutral",
+      "entailment"
+    ]
+  ],
+  "verifier_pair_ms": [
+    777,
+    55,
+    107,
+    51
+  ],
+  "repair": {
+    "feedback_ms": 44760,
+    "remaining_model_calls": 3,
+    "remaining_tool_calls": 7,
+    "remaining_seconds": 45.24,
+    "chosen_tool": "read_evidence",
+    "reference": "E3",
+    "old_offsets": [
+      0,
+      1095
+    ],
+    "new_offsets": [
+      0,
+      1365
+    ],
+    "old_passage_id": "d63a419adaa969705b54003f92c0d38c76c1d63cf414b5b2ddc4e7afae96e59b",
+    "new_passage_id": "3d1fb672f15df0fb1dc89f717654ee3bdef01c34f0b18d59837a71ec785d9f51",
+    "draft_text_changed": false,
+    "nli_labels_changed": false
+  },
+  "reason": "checked_assessment_closed",
+  "assessment_reason": "unresolved_after_check",
+  "audit_sha256": "06e4d2c3290c31846114ed92af5504f2863501a37a49c0173d67fd2091413aa0",
+  "limitations": "Exact claim text and terminal report missing in upload, no independent grade. First attempted submission not recorded as draft_proposed; rejection reason not observable. No evidence-dependent search using supplier name: second query was July 2024 Mt Marion update joint ownership supplier. No successful semantic correction, independent dependency proof or release demonstrated. Suite count and Step 0 output not supplied."
+}

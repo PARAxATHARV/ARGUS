@@ -232,3 +232,7 @@ Verified starting branch SHA 76f1334f. Added development facet scorer, before/af
 ## Reviewed handoff — live checked lookup measured
 
 Livent query: 21.879 s, 3 model/3 tool calls, 31 fused/reranked candidates, one independent entailment in 743 ms, no repair, zero released facts. See [measurements](results/phase4/checked-livent-student-summary.json). Added stage-separated evidence coverage and development bank freeze/run/grade/score workflow. Two new fictional tests authored, unrun remotely. Actual reviewed development bank, fresh confirmation families, matched diagnostics, live repair, contextual comparator, publication policy and private evaluation remain open. No Step 0 suite transcript in latest upload.
+
+## Reviewed handoff — live repair measured and paired packet diagnostic
+
+Mt Marion: seven model/seven tool calls, 71.987 s, one live read follow-up and two checked proposals. Same draft digest and neutral/entailment labels; no demonstrated semantic correction. Full claims absent from supplied transcript; no suite output. See [measurements](results/phase4/checked-mt-marion-repair-student-summary.json). Implemented development-only paired packet diagnostic (production/direct, reviewed minimal/direct, production/structured) with identical checked tools, verifier and budgets. Two fixture tests unrun remotely. Reviewed development bank and fresh families, independent custodian, contextual comparator, publication validation and final evaluation remain open. No live policy change.
