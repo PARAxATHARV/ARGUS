@@ -260,3 +260,7 @@ All nine documents prepared locally after resolving Capstone HTML container sele
 ## Fresh development source review
 
 AI-assisted inspection of full uploaded manifest/preview: 9 matched IDs/URLs/families/hashes, 14 sections, 120053 characters. See [review](results/phase1/fresh-development-source-review.json). Operative EUDR dates confirmed in source text; tyre extracts retain minor interface/boilerplate noise. Revised pending question hints to specific phrases and narrowed mine attribution, metric and missing-evidence wording. No raw file rehash, human sign-off, new snapshot, graph or review bank yet. No final gold or runtime changes.
+
+## Fresh development ingestion — snapshot 41
+
+Student verified all nine original source hashes and indexed all nine documents, snapshots 33–41, 161 new chunks. Expected active corpus 39 documents / 357 windows; counts still need confirmation. 91 tests passed in 5.41 s on old checkout 4a098dd6 plus local catalog modification; pull to e230ea3 was aborted due to that catalog. See [measurements](results/phase1/fresh-development-ingestion.json). Preserve local edit with path-scoped stash before fast-forward, rerun suite. Build full graph for snapshot 41 with existing configuration; previous generation 5 belongs to snapshot 32. Canonical review pack remains pending and must undergo independent review; absence cases require whole-corpus checks.

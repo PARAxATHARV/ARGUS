@@ -1,0 +1,96 @@
+{
+  "source": "Student Mac terminal transcript",
+  "implementation_commit": "4a098dd6ae0ac6f9943eebed2eb41fc6c889dbeafa34dd8804d419bb6c8403fe",
+  "local_catalog_modified": true,
+  "attempted_pull": "e230ea3b2927e331316b62e33414b833f08452a258f33a8b4d27e5efe096618a",
+  "pull_status": "aborted because locally modified data/fresh-development-sources.json would be overwritten",
+  "tests": {
+    "passed": 91,
+    "failed": 0,
+    "seconds": 5.41,
+    "latest_remote_commit_tested": false
+  },
+  "raw_integrity": {
+    "verified_documents": 9,
+    "expected_documents": 9,
+    "method": "SHA-256 of local raw file bytes matched expected_sha256 in manifest"
+  },
+  "ingestion": {
+    "database": "artifacts/bmw-development/corpus.sqlite3",
+    "manifest": "artifacts/bmw-development/fresh-01/manifest.jsonl",
+    "previous_snapshot": 32,
+    "new_snapshot": 41,
+    "indexed_documents": 9,
+    "added_chunks": 161,
+    "documents": [
+      {
+        "document_id": "bmw-jetti-investment",
+        "snapshot": 33,
+        "chunks": 2,
+        "status": "indexed",
+        "near_duplicates": []
+      },
+      {
+        "document_id": "jetti-financing-2021",
+        "snapshot": 34,
+        "chunks": 5,
+        "status": "indexed",
+        "near_duplicates": []
+      },
+      {
+        "document_id": "capstone-pinto-leach",
+        "snapshot": 35,
+        "chunks": 17,
+        "status": "indexed",
+        "near_duplicates": []
+      },
+      {
+        "document_id": "bmw-pirelli-fsc",
+        "snapshot": 36,
+        "chunks": 17,
+        "status": "indexed",
+        "near_duplicates": []
+      },
+      {
+        "document_id": "pirelli-fsc-tyre",
+        "snapshot": 37,
+        "chunks": 11,
+        "status": "indexed",
+        "near_duplicates": []
+      },
+      {
+        "document_id": "pirelli-living-rubber",
+        "snapshot": 38,
+        "chunks": 14,
+        "status": "indexed",
+        "near_duplicates": []
+      },
+      {
+        "document_id": "eudr-original-2023",
+        "snapshot": 39,
+        "chunks": 1,
+        "status": "indexed",
+        "near_duplicates": []
+      },
+      {
+        "document_id": "eudr-amendment-2024",
+        "snapshot": 40,
+        "chunks": 14,
+        "status": "indexed",
+        "near_duplicates": []
+      },
+      {
+        "document_id": "eudr-amendment-2025",
+        "snapshot": 41,
+        "chunks": 80,
+        "status": "indexed",
+        "near_duplicates": []
+      }
+    ],
+    "expected_active_documents": 39,
+    "expected_active_windows": 357,
+    "active_counts_verified": false
+  },
+  "decision": "Preserve local catalog change in path-scoped stash before fast-forward; rerun tests on synchronized branch. Build full graph with unchanged alias/model configuration to exploit compatible cached extraction. Generate pending canonical review pack from snapshot 41. Do not use prior graph generation for new snapshot or treat review pack as approved.",
+  "limitations": "No new graph or canonical gold yet; no independent human sign-off or corpus-wide absence check. Assistant did not access local database or execute tests. Actual active counts pending. No reported near-duplicates is not proof of source-family independence."
+}
