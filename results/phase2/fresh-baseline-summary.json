@@ -1,0 +1,66 @@
+{
+  "scope": "development_only",
+  "source": "Student Mac terminal transcript",
+  "git_sha": "c4d36557366566a31e1b7be68fbbc6d43e83448289d655e5cd9de7b3f396a0f2",
+  "snapshot": 41,
+  "graph_generation": 6,
+  "bank_sha256": "af77ab5bdacfbbcb837c7dca140b39202ecfa061dfe5e9668a5f6b98fa978c90",
+  "review": "Student attested personal review of AI-authored questions; not external examiner certification",
+  "cases": [
+    {
+      "id": "fresh-jetti-exact",
+      "reason": "draft_accepted",
+      "seconds": 21.879804708994925
+    },
+    {
+      "id": "fresh-jetti-chain",
+      "reason": "draft_accepted",
+      "seconds": 74.12987687496934
+    },
+    {
+      "id": "fresh-capstone-metric",
+      "reason": "draft_accepted",
+      "seconds": 24.43708974996116
+    },
+    {
+      "id": "fresh-jetti-absent",
+      "reason": "draft_accepted",
+      "seconds": 41.936556083965115
+    },
+    {
+      "id": "fresh-rubber-certification",
+      "reason": "runtime_error",
+      "seconds": 15.116557209054008
+    },
+    {
+      "id": "fresh-rubber-facility",
+      "reason": "draft_accepted",
+      "seconds": 11.969678583089262
+    },
+    {
+      "id": "fresh-rubber-project",
+      "reason": "draft_accepted",
+      "seconds": 10.54611362493597
+    },
+    {
+      "id": "fresh-rubber-partial",
+      "reason": "draft_accepted",
+      "seconds": 59.4506422909908
+    },
+    {
+      "id": "fresh-eudr-temporal",
+      "reason": "draft_accepted",
+      "seconds": 40.60427062504459
+    },
+    {
+      "id": "fresh-eudr-revision",
+      "reason": "draft_accepted",
+      "seconds": 37.589285667054355
+    }
+  ],
+  "accepted_drafts": 9,
+  "runtime_errors": 1,
+  "total_seconds": 337.6598754180595,
+  "median_seconds": 31.013187708507758,
+  "decision": "Student requested stop further tuning and prioritize Streamlit launch. Retain all baseline cases including failure; checked comparison and semantic grading not performed. No promotion or accuracy claim."
+}

@@ -42,3 +42,13 @@ See [exact versus HNSW](docs/phase3-ann.md) for the student-run comparison and r
 ### Default agent-selected contextual retrieval
 
 The agent explicitly selects BM25, dense, graph or any combination in one tool; selected results share learned reranking and parent context. Always-all unified retrieval and legacy separate tools remain available for comparison. See [architecture decision and 4B validation](docs/decisions/006-agent-selected-retrieval.md). No corpus rebuild is required.
+
+## Launch the local Streamlit workspace
+
+From the repository root with the indexed corpus, local model cache and Ollama running:
+
+```bash
+uv run --offline --frozen --no-sync python -m streamlit run src/argus/app.py --server.address 127.0.0.1 --server.port 8501
+```
+
+If Streamlit is not installed, first run `uv sync --frozen --group ui` (may require network). Browse http://localhost:8501. The workspace includes investigation, canonical evidence, retrieval comparison, relationship paths, incremental upload and measured development-run display. Uploads add snapshots; graph building is separate, never silently reuse stale graphs. No validated fact-release policy or final examiner evaluation yet.

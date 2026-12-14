@@ -288,3 +288,7 @@ Full pilot output inspected: 65 empty windows, one BMW Group invests_in Jetti Re
 ## AI-assisted development review screening
 
 All four uploaded review artifacts checked: packet/bank fingerprints, 10 case/decision bindings and two gap-export fingerprints match. All 15 positive atom candidates screened; no contrary delivery quantity or achieved-area result located in cutoff-specific extracted text. See [screening](results/phase1/fresh-development-review-screening.json) and [reviewer guide](docs/fresh-development-reviewer-guide.md). All ten decisions remain pending, zero human approvals. No full-real-world absence claim, private gold, evaluation freeze, model run or graph modification. Latest tests remain 103/4.97 s.
+
+## Streamlit delivery focus
+
+Student requested stopping further fine-tuning and launching the application. Frozen development baseline on c4d3655: 9 accepted drafts, 1 runtime error, 10 cases; measured summary in `results/phase2/fresh-baseline-summary.json`. Preserve original frozen results, no selective rerun or accuracy claim. Student-attested review finalized; private examiner gold, checked comparison and semantic grading incomplete. Added integrated six-page Streamlit workspace, upload helpers and three regression tests; Mac launch and end-to-end UI validation pending. Existing model checkpoints and graph generation 6 retained. No claim all examination requirements are complete.
