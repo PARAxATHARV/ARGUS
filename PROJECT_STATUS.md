@@ -264,3 +264,7 @@ AI-assisted inspection of full uploaded manifest/preview: 9 matched IDs/URLs/fam
 ## Fresh development ingestion — snapshot 41
 
 Student verified all nine original source hashes and indexed all nine documents, snapshots 33–41, 161 new chunks. Expected active corpus 39 documents / 357 windows; counts still need confirmation. 91 tests passed in 5.41 s on old checkout 4a098dd6 plus local catalog modification; pull to e230ea3 was aborted due to that catalog. See [measurements](results/phase1/fresh-development-ingestion.json). Preserve local edit with path-scoped stash before fast-forward, rerun suite. Build full graph for snapshot 41 with existing configuration; previous generation 5 belongs to snapshot 32. Canonical review pack remains pending and must undergo independent review; absence cases require whole-corpus checks.
+
+## Snapshot 41 graph and pending review bank
+
+Synchronized 232ceab; 91 tests passed in 5.20 s. Graph generation 6: 39 documents, 357/357 windows, 196 reused, 161 new, 2752 mentions, 68 proposed/56 rejected/12 unique assertions, 284.26 s. Pending pack 10 questions, zero unresolved hints and zero missing evidence sets. See [measurements](results/phase1/fresh-development-graph-06.json). No aggregate increase in accepted assertions despite corpus growth; six-predicate schema lacks investment/technology partnership. Added read-only cache-only per-document diagnostic and fixture, not a graph modification. Actual source-level audit, human review and baseline pending.

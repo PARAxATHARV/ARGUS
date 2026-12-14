@@ -1,0 +1,54 @@
+{
+  "source": "Student Mac terminal transcript",
+  "implementation_commit": "232ceab146229da102290b1f528c4436b8d1f467fad04e4a3a2cf8c2a4bcaba4",
+  "git_sync": "fast-forward clean; local catalog preserved in stash",
+  "tests": {
+    "passed": 91,
+    "failed": 0,
+    "seconds": 5.2
+  },
+  "graph": {
+    "status": "indexed",
+    "snapshot": 41,
+    "generation": 6,
+    "scope": "all_canonical_windows",
+    "cache_version": "window-cache-v1",
+    "extractor": "argus-assertions-v4",
+    "prompt_sha": "55710fda462e9bbcdf9949bc1f924f0c81ca1b5519a31b4ccb8f1c47c049639d",
+    "model": "qwen3.5:4b",
+    "model_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+    "ner": "dslim/distilbert-NER",
+    "ner_revision": "dfa2838a127384aabb82ed7719e16dab84c42a2a",
+    "config_key": "0820b317561ef9d0dd87d5f59d7f66068e4b8c93ed6225cf6153943dc251566d",
+    "documents": 39,
+    "windows": 357,
+    "completed_windows": 357,
+    "reused_windows": 196,
+    "new_windows": 161,
+    "mentions": 2752,
+    "assertions": 12,
+    "proposed_candidates": 68,
+    "rejected_candidates": 56,
+    "elapsed_seconds": 284.25781408301555
+  },
+  "previous_graph": {
+    "snapshot": 32,
+    "generation": 5,
+    "windows": 196,
+    "mentions": 1707,
+    "assertions": 12,
+    "proposed_candidates": 60,
+    "rejected_candidates": 48,
+    "elapsed_seconds": 385.63
+  },
+  "review_pack": {
+    "status": "pending_human_review_not_frozen",
+    "snapshot": 41,
+    "questions": 10,
+    "unresolved_hints": 0,
+    "missing_atom_evidence_sets": 0,
+    "output": "artifacts/evaluation/fresh-development-pending.jsonl"
+  },
+  "decision": "Inspect original cached proposals and zero-proposal counts by fresh document without replay or graph writes. Current six-predicate schema does not explicitly represent investment or technology partnerships; scope limitation, not measured recall. Review pending canonical pack before freeze and evaluate missing evidence across full eligible corpus.",
+  "limitations": "No new relationship gold, semantic citation approval, independent human review, baseline run or agent score. Aggregate acceptance did not increase; per-family extraction audit pending. New audit test not executed by assistant."
+}

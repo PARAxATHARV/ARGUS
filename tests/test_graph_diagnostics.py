@@ -34,3 +34,25 @@ def test_diagnostics_preserve_grounding_and_explain_rejections():
     assert replay["original_rejected_count"] == 1
     assert replay["original_proposals_available"] is False
     assert replay["replayed_proposals"] == []
+
+
+def test_cache_only_audit_distinguishes_empty_proposals_and_missing_cache():
+    from argus.graph_cache_audit import summarize_cached
+
+    base = {"document_id": "fixture", "evidence_id": "E", "anchor": "section:1",
+            "start_char": 0, "excerpt": "Example"}
+    windows = [{**base, "chunk_id": k} for k in ("empty", "rejected", "missing")]
+    cache = {
+        "empty": {"proposed": 0, "rejected": 0, "edges": [], "mentions": [],
+                  "proposal_diagnostics": []},
+        "rejected": {"proposed": 1, "rejected": 1, "edges": [], "mentions": [{}],
+                     "proposal_diagnostics": [{"reason": "no_matching_bounded_span_or_relation_cue"}]},
+    }
+    result = summarize_cached(windows, cache.get)
+    row = result["documents"]["fixture"]
+    assert row["windows"] == 3 and row["cached"] == 2
+    assert row["zero_proposal_windows"] == 1
+    assert row["proposed"] == row["rejected"] == 1
+    assert row["accepted_proposals"] == 0
+    assert row["reason_counts"]["no_matching_bounded_span_or_relation_cue"] == 1
+    assert len(result["proposal_records"]) == 1
