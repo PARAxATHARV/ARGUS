@@ -1,0 +1,55 @@
+{
+  "source": "Student Mac terminal transcript",
+  "implementation_commit": "39dced24516450c37fb360001a30f59adf0b4af0583863bb1ad7387426555715",
+  "tests": {
+    "passed": 88,
+    "seconds": 5.04
+  },
+  "status": "incomplete_no_manifest_created",
+  "successful_preflight": [
+    {
+      "document_id": "jetti-financing-2021",
+      "sha256": "929fdea9d55dfeba15eedf58968041a49e832a1dcffe26898cf195c97d0f1730",
+      "spans": 1
+    },
+    {
+      "document_id": "bmw-pirelli-fsc",
+      "sha256": "a33b1293e326a427795e3c7a026f5c641aef6a6d6ee446bd0cbb8fda5647ff56",
+      "spans": 2
+    },
+    {
+      "document_id": "pirelli-fsc-tyre",
+      "sha256": "b1132b7760c6891a641177fa6b900497a52968915e150501e0fd07e9424ab96f",
+      "spans": 3
+    },
+    {
+      "document_id": "pirelli-living-rubber",
+      "sha256": "bab0b06b697f0a5cd3986f5016b08e5f1150000207f040af171ea54942f4e673",
+      "spans": 3
+    }
+  ],
+  "failures": [
+    {
+      "document_id": "bmw-jetti-investment",
+      "error": "Expected content absent: Jetti Resources, copper extraction"
+    },
+    {
+      "document_id": "capstone-pinto-leach",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "document_id": "eudr-original-2023",
+      "error": "Invalid source size"
+    },
+    {
+      "document_id": "eudr-amendment-2024",
+      "error": "Invalid source size"
+    },
+    {
+      "document_id": "eudr-amendment-2025",
+      "error": "Invalid source size"
+    }
+  ],
+  "decision": "Keep catalog and content validation unchanged. Obtain original publisher HTML with normal manual browser access; preserve invalid BMW bytes and receipt separately. No ingestion until all files and family scopes reviewed.",
+  "limitations": "No raw files or parsed preview inspected by assistant. BMW missing content cause unknown; EUR-Lex response size error does not establish cause. Assistant web checks encountered browser verification on PDF endpoints. No corpus changes reported."
+}

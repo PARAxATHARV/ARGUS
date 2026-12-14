@@ -240,3 +240,7 @@ Mt Marion: seven model/seven tool calls, 71.987 s, one live read follow-up and t
 ## Reviewed handoff Step 1 — fresh development acquisition
 
 Three new development family groups / nine official HTML sources identified: Jetti/Pinto Valley, Pirelli natural rubber, EUDR original and two amendments. Added local acquisition/preflight and exact-offset review packet preparation; ten AI-authored pending development question proposals. No source bytes fetched or ingested by ChatGPT, no independent review or final gold. Two fixture tests unrun remotely. Snapshot 32 remains baseline. New source bytes, extraction review, family audit, ingestion, graph refresh, 30-query target and fresh confirmation families remain open. See [protocol](docs/phase1-fresh-development.md).
+
+## Fresh development acquisition attempt 1
+
+88 tests passed, 5.04 s. Four of nine sources passed initial content preflight; five failed (BMW expected content, Capstone HTTP 403, three EUR-Lex size errors). No manifest created. See [measurements](results/phase1/fresh-development-acquisition-01.json). Preserve original catalog and validation. Ordinary manual publisher downloads and complete extraction review pending; no new snapshot or graph.

@@ -82,3 +82,7 @@ private source families or gold requested or generated.
 Two fictional tests authored; local suite, acquisition, source review,
 ingestion and semantic review pending. Original exam PDF and independent
 test custodian still outstanding. Do not mark the handoff gate complete.
+
+## First acquisition attempt
+
+88 tests passed (5.04 s). Four of nine sources passed initial content checks; five failed. See [measurements](../results/phase1/fresh-development-acquisition-01.json). No manifest was produced. Preserve the four valid downloads and receipts. Move the failed BMW HTML and its receipt to a separate local quarantine directory before saving a replacement; never overwrite a receipt to make changed bytes look authentic. Use ordinary browser access to the exact catalog URLs and save the HTML document (not a PDF, screenshot, login page or shortcut). Then run `python -m argus.fresh_development prepare --local-only --manual-retrieved-date YYYY-MM-DD` through the existing uv environment, with actual retrieval date for the manually saved files. If dates differ, record individually in acquisition receipts rather than assigning a fictitious date. If content checks still fail, inspect the raw HTML and actual parser selection before modifying the catalog. No source replacement, access-control circumvention or weakened marker checks. Review all parsed spans and family equivalences before ingesting.
