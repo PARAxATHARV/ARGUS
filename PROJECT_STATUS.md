@@ -276,3 +276,7 @@ Synchronized 232ceab; 91 tests passed in 5.20 s. Graph generation 6: 39 document
 ## Additional-predicate pilot measured
 
 100 tests passed (5.06 s) on 0150c19. Scope pilot completed 66 corporate windows, zero execution errors and one candidate pending semantic review. See [measurements](results/phase1/fresh-relation-scope-pilot-01.json). Do not promote: additional-predicate exploration is not a replacement or measured recall comparison, and the full candidate record has not yet been supplied. Generation 6 unchanged. Independent development-bank review and controlled baseline remain separate priorities.
+
+## Scope pilot candidate review and development review workflow
+
+Full pilot output inspected: 65 empty windows, one BMW Group invests_in Jetti Resources candidate with exact quote and entity offsets matching uploaded preview. AI semantic review supports attributed investment, not supply or legal ownership. See [review](results/phase1/fresh-relation-scope-pilot-review-01.json). No promotion of graph generation 6. Added local-only `development_review prepare/finalize` to validate all candidate citations and inclusion-minimal packets, export complete eligible canonical spans for gap cases, and require explicit independent human decisions bound to packet/case/gap hashes before approved bank generation. No automatic absence or human identity certification. Three fixture tests pending. Controlled baseline follows approved bank.

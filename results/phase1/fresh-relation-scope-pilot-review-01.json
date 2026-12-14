@@ -1,0 +1,31 @@
+{
+  "source": "Student uploaded complete pilot JSON; checked against earlier uploaded parsed preview in Python",
+  "implementation_commit": "0150c19ad473b4364a71ac0691e36967bce2b82d8f56440e9c8beea033130f96",
+  "pilot_sha256": "fa7833a66cfb0c6972ed9fff82e8a5e6c787d4c61ff9c7b40f3f8f7071baffee",
+  "snapshot": 41,
+  "generation": 6,
+  "windows": 66,
+  "empty_windows": 65,
+  "errors": 0,
+  "proposals": 1,
+  "ai_semantically_supported": 1,
+  "predicate": "invests_in",
+  "subject": "BMW Group",
+  "object": "Jetti Resources",
+  "evidence_id": "c1e86331c23f878f6313fad241316297bf66c67d33433c7eb261634a0a40e418",
+  "span": [
+    106,
+    157
+  ],
+  "subject_span": [
+    110,
+    119
+  ],
+  "object_span": [
+    141,
+    156
+  ],
+  "exact_match_to_uploaded_preview": true,
+  "decision": "Retain generation 6; no promotion. Correct source-attributed investment candidate only; not a measured precision or recall result. Continue controlled development evaluation with independent evidence review before freeze.",
+  "limitations": "No raw DB access; one AI-reviewed candidate, not independent gold; no additional graph inference, graph writes or test execution. Review helper new tests pending."
+}
