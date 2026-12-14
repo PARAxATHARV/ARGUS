@@ -109,3 +109,5 @@ Student uploaded original graph cache audit, pending canonical questions and emp
 Student supplied regression and scope-pilot summary. ChatGPT recorded 100 passing tests and one unreviewed candidate from 66 windows, without claiming improved extraction recall or semantic accuracy. Requested exact pilot records for inspection. No runtime, graph or cache change.
 
 Student uploaded complete relation scope pilot JSON. ChatGPT checked all 66 records and the sole candidate's offsets against previously supplied extracted text. Recorded source-attributed investment support without graph promotion. Authored local development review workflow and synthetic approval gate tests. No human approval, database execution, gold freeze or performance claim.
+
+Student supplied regression and local review preparation output. ChatGPT recorded 103 passing tests and the two cutoff-specific document/span counts; no inspection of the newly generated packet bytes, human approval or semantic absence conclusion claimed. Requested local review artifacts for AI-assisted screening prior to independent review.

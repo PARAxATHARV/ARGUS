@@ -280,3 +280,7 @@ Synchronized 232ceab; 91 tests passed in 5.20 s. Graph generation 6: 39 document
 ## Scope pilot candidate review and development review workflow
 
 Full pilot output inspected: 65 empty windows, one BMW Group invests_in Jetti Resources candidate with exact quote and entity offsets matching uploaded preview. AI semantic review supports attributed investment, not supply or legal ownership. See [review](results/phase1/fresh-relation-scope-pilot-review-01.json). No promotion of graph generation 6. Added local-only `development_review prepare/finalize` to validate all candidate citations and inclusion-minimal packets, export complete eligible canonical spans for gap cases, and require explicit independent human decisions bound to packet/case/gap hashes before approved bank generation. No automatic absence or human identity certification. Three fixture tests pending. Controlled baseline follows approved bank.
+
+## Independent development review preparation measured
+
+103 tests passed (4.97 s) on 0ad0ffb. Local review preparation validated ten pending cases and their canonical citations/compact packets on snapshot 41. Complete cutoff-specific gap exports: Jetti delivery question 21 documents/26 spans; rubber achieved-area question 14 documents/19 spans. See [measurements](results/phase1/fresh-development-review-preparation.json). Actual exported text and independent human decisions pending. No automatic absence certification, approved bank, freeze or agent evaluation. Keep graph generation 6 unchanged.

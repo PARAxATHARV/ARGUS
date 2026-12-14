@@ -1,0 +1,30 @@
+{
+  "source": "Student Mac terminal transcript",
+  "implementation_commit": "0ad0ffbd010554f989fc03b657e4ac0623cb59e0cf9ebfaf3ceb42ad5ac78e80",
+  "git_sync": "fast-forward from 0150c19 to 0ad0ffb",
+  "tests": {
+    "passed": 103,
+    "failed": 0,
+    "seconds": 4.97
+  },
+  "review_preparation": {
+    "status": "pending_independent_human_review",
+    "snapshot": 41,
+    "graph_generation_retained": 6,
+    "bank": "artifacts/evaluation/fresh-development-ai-reviewed-pending.jsonl",
+    "cases": 10,
+    "gap_cases": {
+      "fresh-jetti-absent": {
+        "documents": 21,
+        "spans": 26
+      },
+      "fresh-rubber-partial": {
+        "documents": 14,
+        "spans": 19
+      }
+    },
+    "directory": "artifacts/evaluation/fresh-review-01"
+  },
+  "decision": "Review exported canonical evidence and both complete cutoff-specific gap corpora before independent human approval. Keep original pending bank, packet and gap exports intact; do not approve based on successful structural validation alone. Finalize only after genuine documented human decisions, then freeze and run baseline on snapshot 41 and graph generation 6.",
+  "limitations": "Review preparation success implies canonical citation and inclusion-minimal packet checks passed under the implementation; no semantic sign-off, gap conclusion, approved bank, frozen evaluation, model run or graph modification yet. Assistant has not received or inspected the generated packet or gap export bytes and did not execute local tests."
+}
