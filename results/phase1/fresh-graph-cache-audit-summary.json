@@ -1,0 +1,45 @@
+{
+  "source": "Student Mac transcript and three uploaded artifacts, inspected by assistant",
+  "implementation_commit": "c8a814d3116cf969a6461abe75eba57addaf0fa852a643e21bc2921455361dda",
+  "tests": {
+    "passed": 92,
+    "failed": 0,
+    "seconds": 5.03
+  },
+  "snapshot": 41,
+  "generation": 6,
+  "config_key": "0820b317561ef9d0dd87d5f59d7f66068e4b8c93ed6225cf6153943dc251566d",
+  "audit": {
+    "documents": 9,
+    "windows": 161,
+    "cached": 161,
+    "zero_proposal_windows": 153,
+    "proposed": 8,
+    "rejected": 8,
+    "accepted_proposals": 0,
+    "missing_original_diagnostics": 0,
+    "predicates": {
+      "supply_agreement": 5,
+      "owns": 3
+    },
+    "rejection_reasons": {
+      "no_matching_bounded_span_or_relation_cue": 8
+    }
+  },
+  "input_hashes": {
+    "audit": "92f8f11c6b739592644f943d1a4943c07b1356f109254da71029f78b8d7e4089",
+    "pending": "11c26c702294b4f91db9f3d9099eccee85c24efc151151f4d3b1b925ae912d5d",
+    "notes": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "review": {
+    "questions": 10,
+    "positive_atoms": 15,
+    "unresolved_hints": 0,
+    "proposed_minimal_packet_citations": 11,
+    "proposed_bank_sha256": "0c6f1b709532a9d593dd8ca2e5b2f2deb60f81af92d60adde415f35d0e5851e3",
+    "status": "ai_assisted_pending_human_review",
+    "limitations": "Exact excerpt slicing and overlapping interval merge verified against uploaded canonical candidate excerpts, not local DB. Inclusion-minimal by proposed evidence-set rubric, not proven semantic minimum. Two gap cases require full eligible corpus audit. No human approval."
+  },
+  "decision": "Preserve v4 generation 6. Explore four additional explicit predicate types on 66 fresh corporate windows, same model and cached mentions, no graph or cache writes; semantic review and new-family validation before any promotion. Legal revision is separate contextual task.",
+  "limitations": "No new pilot execution, graph recall/precision or agent baseline measured. New fixture tests not run locally by assistant."
+}
