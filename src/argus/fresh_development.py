@@ -21,12 +21,43 @@ def normalized(value):
     return " ".join(value.casefold().split())
 
 
+def metadata(row):
+    return {k: v for k, v in row.items() if k not in
+            {"markers", "alternatives", "accept", "accept_language", "endpoint_label", "catalog_url"}}
+
+
+def endpoint_candidates(row):
+    """Known original-release endpoints only; preserve the primary descriptor."""
+    primary = {k: v for k, v in row.items() if k != "alternatives"}
+    yield primary
+    allowed = {"label", "source_url", "format", "accept", "accept_language",
+               "html_selector", "html_exclude_selector"}
+    for alternative in row.get("alternatives", []):
+        if set(alternative) - allowed or not alternative.get("label") or not alternative.get("source_url"):
+            raise ValueError("Invalid acquisition endpoint descriptor")
+        candidate = {**primary, **{k: v for k, v in alternative.items() if k != "label"}}
+        if candidate["format"] != primary["format"]:
+            for key in ("html_selector", "html_exclude_selector", "pdf_regions", "csv_key"):
+                if key not in alternative:
+                    candidate.pop(key, None)
+        candidate["endpoint_label"] = alternative["label"]
+        candidate["catalog_url"] = primary["source_url"]
+        candidate["limitations"] = (primary["limitations"] + " Acquisition edition: "
+                                    + alternative["label"] + ". Original catalog URL: "
+                                    + primary["source_url"] + ".")
+        yield candidate
+
+
 def load_catalog(path):
     rows = json.loads(path.read_text())
     ids = set()
     for row in rows:
-        meta = {k: v for k, v in row.items() if k != "markers"}
-        entry = DocumentInput.model_validate({**meta, "path": "placeholder", "retrieved_date": date.today()})
+        candidates = list(endpoint_candidates(row))
+        for candidate in candidates:
+            DocumentInput.model_validate({**metadata(candidate), "path": "placeholder", "retrieved_date": date.today()})
+            if not candidate["source_url"].startswith("https://"):
+                raise ValueError("Acquisition endpoints must use HTTPS")
+        entry = DocumentInput.model_validate({**metadata(row), "path": "placeholder", "retrieved_date": date.today()})
         if entry.split != "development" or entry.document_id in ids or not row["markers"]:
             raise ValueError("Catalog needs unique development sources and content checks")
         ids.add(entry.document_id)
@@ -34,8 +65,7 @@ def load_catalog(path):
 
 
 def inspect_bytes(row, raw, retrieved):
-    meta = {k: v for k, v in row.items() if k != "markers"}
-    entry = DocumentInput.model_validate({**meta, "path": raw, "retrieved_date": retrieved})
+    entry = DocumentInput.model_validate({**metadata(row), "path": raw, "retrieved_date": retrieved})
     data, sha = read_document(entry)
     spans = parse_document(entry, data)
     text = normalized("\n".join(s.text for s in spans))
@@ -45,59 +75,84 @@ def inspect_bytes(row, raw, retrieved):
     return entry.model_copy(update={"expected_sha256": sha}), spans
 
 
+def acquire_candidate(row, raw, args):
+    receipt = raw.with_suffix(raw.suffix + ".receipt.json")
+    if not raw.exists():
+        if receipt.exists():
+            raise ValueError("Receipt exists without original bytes; preserve it for audit")
+        if args.local_only:
+            raise ValueError("No locally saved file at " + str(raw))
+        headers = {"User-Agent": "ARGUS academic source retrieval",
+                   "Accept": row.get("accept", "text/html, application/xhtml+xml")}
+        if row.get("accept_language"):
+            headers["Accept-Language"] = row["accept_language"]
+        request = Request(row["source_url"], headers=headers)
+        with urlopen(request, timeout=30) as response:
+            data = response.read(MAX_BYTES + 1)
+            final_url = response.geturl()
+            content_type = response.headers.get("Content-Type", "")
+        if not data or len(data) > MAX_BYTES:
+            raise ValueError("Invalid source size")
+        with raw.open("xb") as file:
+            file.write(data)
+        write_ledger({"retrieved_date": date.today().isoformat(),
+                      "source_url": row["source_url"], "final_url": final_url,
+                      "content_type": content_type,
+                      "catalog_url": row.get("catalog_url", row["source_url"]),
+                      "endpoint_label": row.get("endpoint_label", "primary"),
+                      "sha256": hashlib.sha256(data).hexdigest()}, receipt)
+    if receipt.exists():
+        record = json.loads(receipt.read_text())
+        if (record["source_url"] != row["source_url"] or
+                record["sha256"] != hashlib.sha256(raw.read_bytes()).hexdigest()):
+            raise ValueError("Saved source differs from acquisition receipt")
+        retrieved = date.fromisoformat(record["retrieved_date"])
+    else:
+        if args.manual_retrieved_date is None:
+            raise ValueError("Manually saved source needs actual --manual-retrieved-date")
+        retrieved = args.manual_retrieved_date
+    return inspect_bytes(row, raw, retrieved)
+
+
 def prepare(args):
     rows = load_catalog(args.catalog)
     args.root.mkdir(parents=True, exist_ok=True)
     (args.root / "raw").mkdir(exist_ok=True)
-    manifest, previews, failures = [], [], []
-    for row in rows:
-        name = row["document_id"]
-        raw = args.root / "raw" / (name + "." + row["format"])
-        receipt = raw.with_suffix(raw.suffix + ".receipt.json")
-        try:
-            if not raw.exists():
-                if args.local_only:
-                    raise ValueError("Save the original publisher file at " + str(raw))
-                request = Request(row["source_url"], headers={"User-Agent": "ARGUS academic source retrieval"})
-                with urlopen(request, timeout=30) as response:
-                    data = response.read(MAX_BYTES + 1)
-                    final_url = response.geturl()
-                if not data or len(data) > MAX_BYTES:
-                    raise ValueError("Invalid source size")
-                with raw.open("xb") as file:
-                    file.write(data)
-                write_ledger({"retrieved_date": date.today().isoformat(),
-                              "source_url": row["source_url"], "final_url": final_url,
-                              "sha256": hashlib.sha256(data).hexdigest()}, receipt)
-            if receipt.exists():
-                record = json.loads(receipt.read_text())
-                if (record["source_url"] != row["source_url"] or
-                        record["sha256"] != hashlib.sha256(raw.read_bytes()).hexdigest()):
-                    raise ValueError("Saved source differs from acquisition receipt")
-                retrieved = date.fromisoformat(record["retrieved_date"])
-            else:
-                if args.manual_retrieved_date is None:
-                    raise ValueError("Manually saved source needs actual --manual-retrieved-date")
-                retrieved = args.manual_retrieved_date
-            entry, spans = inspect_bytes(row, raw, retrieved)
-            manifest.append(entry.model_copy(update={"path": raw.relative_to(args.root)}).model_dump(mode="json", exclude_none=True))
-            previews.append({"document_id": name, "source_family": entry.source_family,
-                             "sha256": entry.expected_sha256,
-                             "spans": [{"anchor": s.anchor, "text": s.text} for s in spans]})
-            print(json.dumps({"document_id": name, "status": "parsed_pending_review",
-                              "sha256": entry.expected_sha256, "spans": len(spans)}), flush=True)
-        except Exception as exc:
-            failures.append({"document_id": name, "error": str(exc), "url": row["source_url"],
-                             "local_path": str(raw)})
-            print(json.dumps(failures[-1]), flush=True)
-    if failures:
-        print(json.dumps({"status": "incomplete_no_manifest_created", "failures": failures}, indent=2))
-        return 1
-    # Keep both the original bytes and parsed preview. No implicit ingestion.
     preview_path = args.root / "parsed-review.json"
     manifest_path = args.root / "manifest.jsonl"
     if preview_path.exists() or manifest_path.exists():
         raise ValueError("Use a new staging directory; never replace a staged manifest")
+    manifest, previews, failures = [], [], []
+    for row in rows:
+        name = row["document_id"]
+        attempts = []
+        for index, candidate in enumerate(endpoint_candidates(row)):
+            suffix = "" if index == 0 else f".alt-{index}"
+            raw = args.root / "raw" / (name + suffix + "." + candidate["format"])
+            try:
+                entry, spans = acquire_candidate(candidate, raw, args)
+                manifest.append(entry.model_copy(update={"path": raw.relative_to(args.root)}).model_dump(mode="json", exclude_none=True))
+                previews.append({"document_id": name, "source_family": entry.source_family,
+                                 "sha256": entry.expected_sha256, "source_url": str(entry.source_url),
+                                 "endpoint_label": candidate.get("endpoint_label", "primary"),
+                                 "previous_attempts": attempts,
+                                 "spans": [{"anchor": span.anchor, "text": span.text} for span in spans]})
+                print(json.dumps({"document_id": name, "status": "parsed_pending_review",
+                                  "sha256": entry.expected_sha256, "spans": len(spans),
+                                  "endpoint": candidate.get("endpoint_label", "primary"),
+                                  "source_url": str(entry.source_url), "path": str(raw)}), flush=True)
+                break
+            except Exception as exc:
+                attempt = {"document_id": name, "error": str(exc), "url": candidate["source_url"],
+                           "local_path": str(raw), "endpoint": candidate.get("endpoint_label", "primary")}
+                attempts.append(attempt)
+                print(json.dumps(attempt), flush=True)
+        else:
+            failures.append({"document_id": name, "attempts": attempts})
+    if failures:
+        print(json.dumps({"status": "incomplete_no_manifest_created", "failures": failures}, indent=2))
+        return 1
+    # Keep both the original bytes and parsed preview. No implicit ingestion.
     write_ledger(previews, preview_path)
     with manifest_path.open("x", encoding="utf-8") as file:
         for entry in manifest:

@@ -15,6 +15,19 @@
     "markers": [
       "Jetti Resources",
       "copper extraction"
+    ],
+    "alternatives": [
+      {
+        "label": "BMW PressClub explicit English edition",
+        "source_url": "https://www.press.bmwgroup.com/global/article/detail/T0406099EN/bmw-group-invests-in-novel-process-for-copper-extraction?language=en",
+        "format": "html"
+      },
+      {
+        "label": "BMW original English press-release PDF attachment",
+        "source_url": "https://www.press.bmwgroup.com/global/article/attachment/T0406099EN/570494",
+        "format": "pdf",
+        "accept": "application/pdf"
+      }
     ]
   },
   {
@@ -52,6 +65,13 @@
       "Pinto Valley",
       "Jetti",
       "per area irrigated"
+    ],
+    "alternatives": [
+      {
+        "label": "Capstone-issued release on publisher-linked Business Wire",
+        "source_url": "https://www.businesswire.com/news/home/20200727005208/en/",
+        "format": "html"
+      }
     ]
   },
   {
@@ -128,6 +148,15 @@
     "markers": [
       "30 December 2024",
       "date of application"
+    ],
+    "alternatives": [
+      {
+        "label": "EU Publications Office CELLAR original CELEX 32023R1115",
+        "source_url": "https://publications.europa.eu/resource/celex/32023R1115",
+        "format": "html",
+        "accept": "application/xhtml+xml",
+        "accept_language": "eng"
+      }
     ]
   },
   {
@@ -148,6 +177,16 @@
       "30 December 2025",
       "30 June 2026",
       "replaced"
+    ],
+    "alternatives": [
+      {
+        "label": "EU Publications Office CELLAR original CELEX 32024R3234",
+        "source_url": "https://publications.europa.eu/resource/celex/32024R3234",
+        "format": "html",
+        "accept": "application/xhtml+xml",
+        "accept_language": "eng",
+        "html_selector": "body"
+      }
     ]
   },
   {
@@ -168,6 +207,16 @@
       "30 December 2026",
       "Article",
       "replaced"
+    ],
+    "alternatives": [
+      {
+        "label": "EU Publications Office CELLAR original CELEX 32025R2650",
+        "source_url": "https://publications.europa.eu/resource/celex/32025R2650",
+        "format": "html",
+        "accept": "application/xhtml+xml",
+        "accept_language": "eng",
+        "html_selector": "body"
+      }
     ]
   }
 ]

@@ -86,3 +86,39 @@ test custodian still outstanding. Do not mark the handoff gate complete.
 ## First acquisition attempt
 
 88 tests passed (5.04 s). Four of nine sources passed initial content checks; five failed. See [measurements](../results/phase1/fresh-development-acquisition-01.json). No manifest was produced. Preserve the four valid downloads and receipts. Move the failed BMW HTML and its receipt to a separate local quarantine directory before saving a replacement; never overwrite a receipt to make changed bytes look authentic. Use ordinary browser access to the exact catalog URLs and save the HTML document (not a PDF, screenshot, login page or shortcut). Then run `python -m argus.fresh_development prepare --local-only --manual-retrieved-date YYYY-MM-DD` through the existing uv environment, with actual retrieval date for the manually saved files. If dates differ, record individually in acquisition receipts rather than assigning a fictitious date. If content checks still fail, inspect the raw HTML and actual parser selection before modifying the catalog. No source replacement, access-control circumvention or weakened marker checks. Review all parsed spans and family equivalences before ingesting.
+
+## Automated original-release acquisition endpoints
+
+The first student acquisition produced four validated preflight files and five failures.
+The assistant verified the original BMW English article and its official offline PDF
+attachment (T0406099EN/570494); Capstone's own press release explicitly links the
+Business Wire release 20200727005208. The EU Publications Office documents its
+CELLAR content-negotiation API at
+https://op.europa.eu/en/web/cellar/cellar-data/publications.
+Request original CELEX 32023R1115, 32024R3234 and 32025R2650 with
+Accept: application/xhtml+xml and Accept-Language: eng. These are original acts,
+not consolidated substitutions. For the amendment XHTML endpoint parse the body
+rather than the EUR-Lex webpage wrapper; for the original retain the Article 38
+selector. Parser compatibility is not verified. The BMW PDF is an alternate
+manifestation of the same official release, not independent evidence. The
+Business Wire version is the issuer's linked distribution; its full page was
+not accessible to assistant web lookup. No new source or family ID.
+
+The assistant attempted direct byte downloads from the execution environment
+but network resolution/download failed. No actual source bytes obtained or
+committed. The code now tries these explicit catalog alternatives when a
+primary fails, retaining all original bytes and receipts, same marker checks,
+and actual successful endpoint as manifest source_url. The original source
+URL and alternate label are recorded in limitations and receipt. Preserve
+failed primary files rather than overwrite them. Existing successful files
+are reused. No access-control evasion, reconstructed HTML or fabricated
+source hash. If all endpoints fail, no manifest is emitted.
+
+Run from repository (existing staging directory, no manual movement necessary):
+```bash
+git pull --ff-only
+uv run --offline --frozen --group training --group ui --group ann pytest -q
+uv run --offline --frozen --no-sync python -m argus.fresh_development prepare
+```
+Only after all nine are prepared, inspect parsed preview and family scope
+before ingestion. Two new fixture tests authored, not locally executed.

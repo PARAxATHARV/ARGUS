@@ -244,3 +244,7 @@ Three new development family groups / nine official HTML sources identified: Jet
 ## Fresh development acquisition attempt 1
 
 88 tests passed, 5.04 s. Four of nine sources passed initial content preflight; five failed (BMW expected content, Capstone HTTP 403, three EUR-Lex size errors). No manifest created. See [measurements](results/phase1/fresh-development-acquisition-01.json). Preserve original catalog and validation. Ordinary manual publisher downloads and complete extraction review pending; no new snapshot or graph.
+
+## Automated source acquisition retry
+
+Added explicit same-release alternatives: BMW English article and official PDF, Capstone publisher-linked Business Wire release, original CELEX acts through official CELLAR API. Preserve all earlier files and receipts, actual source endpoint, markers and family IDs; no manifest if any document still fails. Assistant direct byte downloads failed; no local documents acquired/ingested and no validation weakened. Two fixture tests authored/unrun. Source review and new snapshot remain pending.

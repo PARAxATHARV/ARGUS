@@ -91,3 +91,5 @@ Student supplied partial Mt Marion live checked trace. ChatGPT recorded actual r
 Student requested continuing the reviewed handoff. ChatGPT inspected public publisher pages, prepared nine source descriptors, ten AI-authored pending development questions, acquisition/preflight and canonical-offset review packet tooling and two fictional tests. No local acquisition, test execution, indexing, reviewer sign-off or private examiner materials. Source extraction and actual dates/checksums must be recorded locally.
 
 Student provided 88 passing tests and partial acquisition results. ChatGPT verified public publisher pages and recorded results and lawful manual acquisition instructions. No local bytes inspected, no checks weakened, no new ingestion or gold review.
+
+Student requested automated acquisition rather than manual downloads. ChatGPT verified public original-release links and CELLAR API documentation, attempted direct byte downloads unsuccessfully, and authored explicit alternative endpoint acquisition with preserved provenance and two fixture tests. No raw publisher files committed or local execution claimed.
