@@ -256,3 +256,7 @@ Added explicit same-release alternatives: BMW English article and official PDF, 
 ## Fresh development acquisition — complete preflight
 
 All nine documents prepared locally after resolving Capstone HTML container selection. Exact selector and measured original-byte hash recorded in catalog and [results](results/phase1/fresh-development-acquisition-03.json). Last measured suite 91 passed in 5.02 s; not rerun. Jetti excerpt and Capstone syndication explicitly attributed. Full extracted-source/family review pending; no ingestion or new graph yet.
+
+## Fresh development source review
+
+AI-assisted inspection of full uploaded manifest/preview: 9 matched IDs/URLs/families/hashes, 14 sections, 120053 characters. See [review](results/phase1/fresh-development-source-review.json). Operative EUDR dates confirmed in source text; tyre extracts retain minor interface/boilerplate noise. Revised pending question hints to specific phrases and narrowed mine attribution, metric and missing-evidence wording. No raw file rehash, human sign-off, new snapshot, graph or review bank yet. No final gold or runtime changes.

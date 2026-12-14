@@ -1,0 +1,79 @@
+{
+  "status": "ai_assisted_source_review_pending_human_signoff",
+  "reviewer": "ai:ChatGPT",
+  "source": "Student uploaded complete prepared manifest and parsed preview, inspected locally in assistant Python runtime; no raw HTML or receipts supplied",
+  "manifest_sha256": "b0e6e22f57428a6c973d4dd98a79d726cb6126742dab5e081a24e165fd87baac",
+  "preview_sha256": "2ba1152bb4f1ddcaf170c8260b9f9b1f6a03870b5574bc0acec6395b193a99c5",
+  "documents": 9,
+  "families": 3,
+  "parsed_sections": 14,
+  "extracted_characters": 120053,
+  "unique_ids": 9,
+  "unique_recorded_raw_sha256": 9,
+  "manifest_preview_matches": {
+    "document_id": 9,
+    "source_family": 9,
+    "source_url": 9,
+    "recorded_raw_sha256": 9
+  },
+  "documents_review": [
+    {
+      "id": "bmw-jetti-investment",
+      "characters": 998,
+      "scope": "Jetti excerpt attributes BMW investment via BMW i Ventures. Not full BMW original or physical supply evidence."
+    },
+    {
+      "id": "jetti-financing-2021",
+      "characters": 4306,
+      "scope": "Commercial proof at Capstone Mining's Pinto Valley Mine. Described mine attribution, not an independently proven formal operator role. Restates per-area metric; later than 2020 metric case cutoff."
+    },
+    {
+      "id": "capstone-pinto-leach",
+      "characters": 13467,
+      "scope": "Dated issuer reproduction, per-area doubling, projections distinguished from outcomes, risk caveats present. No Gold/Silver Ratio or current quote-widget marker. Figure captions only, not verified visual data."
+    },
+    {
+      "id": "bmw-pirelli-fsc",
+      "characters": 11491,
+      "scope": "Certified materials and Rome facility; announcement, historical company boilerplate, captions and one download-interface error."
+    },
+    {
+      "id": "pirelli-fsc-tyre",
+      "characters": 6432,
+      "scope": "Same joint launch; planned production in Rome, Georgia. Image filenames and download-interface error present."
+    },
+    {
+      "id": "pirelli-living-rubber",
+      "characters": 9620,
+      "scope": "PT Reki, Hutan Harapan/Sumatra and planned 2700 ha conservation. Historical corporate boilerplate and download-interface error; no achieved-area measurement."
+    },
+    {
+      "id": "eudr-original-2023",
+      "characters": 688,
+      "scope": "Article 38 only; general 2024-12-30; paragraph 3 conditional 2025-06-30."
+    },
+    {
+      "id": "eudr-amendment-2024",
+      "characters": 10116,
+      "scope": "Article 1(3) replaces paragraphs 2/3: general 2025-12-30; conditional 2026-06-30. Published 2024-12-23, entry into force third day after publication."
+    },
+    {
+      "id": "eudr-amendment-2025",
+      "characters": 62935,
+      "scope": "Article 1(25) replaces Article 38; general 2026-12-30; conditional 2027-06-30 with changed eligibility. Annex text present; no claim complete visual/table fidelity."
+    }
+  ],
+  "question_review": {
+    "cases": 10,
+    "atoms": 15,
+    "status": "pending",
+    "revisions": "More specific verbatim source hints matched in uploaded sections, legal operative clauses rather than recital dates, source-attributed mine role, reported per-area metric and non-presuppositional abstention wording. Canonical IDs and offsets still generated after ingestion.",
+    "limits": "Absence must be checked across entire eligible corpus. Same-event sources and overlapping content must be considered in dependency removal. No human approval, private evaluation or full corpus comparison."
+  },
+  "decision": "Suitable for scoped development ingestion after student source review and local raw integrity verification. Preserve minor extraction noise as documented limitation; do not treat as evidence. No unreviewed full-document or current-law claims.",
+  "tests": {
+    "last_measured_passed": 91,
+    "last_measured_seconds": 5.02,
+    "rerun": false
+  }
+}

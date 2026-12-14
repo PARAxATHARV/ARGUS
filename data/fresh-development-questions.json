@@ -14,8 +14,7 @@
             {
               "document": "bmw-jetti-investment",
               "terms": [
-                "Jetti Resources",
-                "invest"
+                "the BMW Group has taken a stake in Jetti Resources"
               ]
             }
           ]
@@ -32,7 +31,7 @@
   },
   {
     "id": "fresh-jetti-chain",
-    "question": "Identify the company BMW backed for copper recovery in December 2022, then identify the mine where that company demonstrated its technology commercially and the mine operator according to the June 2021 financing announcement. Cite each link.",
+    "question": "Identify the company BMW backed for copper recovery in December 2022, then identify the mine where that company demonstrated its technology commercially and the mining company whose mine it was described as in the June 2021 financing announcement. Cite each link.",
     "category": "multi_hop",
     "as_of": "2022-12-31",
     "answerability": "answerable",
@@ -45,8 +44,7 @@
             {
               "document": "bmw-jetti-investment",
               "terms": [
-                "Jetti Resources",
-                "invest"
+                "the BMW Group has taken a stake in Jetti Resources"
               ]
             }
           ]
@@ -60,8 +58,7 @@
             {
               "document": "jetti-financing-2021",
               "terms": [
-                "Pinto Valley",
-                "commercially"
+                "commercially proven the effectiveness of its technology at Capstone Mining’s Pinto Valley Mine in Arizona"
               ]
             }
           ]
@@ -69,14 +66,13 @@
       },
       {
         "atom_id": "A3",
-        "claim": "The financing announcement identifies Capstone Mining as the operator.",
+        "claim": "The financing announcement describes Pinto Valley as Capstone Mining's mine.",
         "source_hints": [
           [
             {
               "document": "jetti-financing-2021",
               "terms": [
-                "Capstone Mining",
-                "Pinto Valley"
+                "commercially proven the effectiveness of its technology at Capstone Mining’s Pinto Valley Mine in Arizona"
               ]
             }
           ]
@@ -100,14 +96,13 @@
     "claims": [
       {
         "atom_id": "A1",
-        "claim": "Capstone reported a doubling of copper cathode production per irrigated area, not a doubling of total mine production.",
+        "claim": "Capstone reported a doubling of copper cathode production per irrigated area; that metric does not establish a doubling of total mine output.",
         "source_hints": [
           [
             {
               "document": "capstone-pinto-leach",
               "terms": [
-                "doubled",
-                "per area irrigated"
+                "cathode production per area irrigated has doubled"
               ]
             }
           ]
@@ -124,7 +119,7 @@
   },
   {
     "id": "fresh-jetti-absent",
-    "question": "How many tonnes of copper from Pinto Valley had been physically delivered to BMW under the announced December 2022 investment by the end of 2022?",
+    "question": "Do the sources establish how many tonnes of copper from Pinto Valley had been physically delivered to BMW in connection with the December 2022 investment by the end of 2022?",
     "category": "abstention",
     "as_of": "2022-12-31",
     "answerability": "unanswerable",
@@ -154,8 +149,7 @@
             {
               "document": "bmw-pirelli-fsc",
               "terms": [
-                "natural rubber",
-                "rayon"
+                "tires using certified sustainable natural rubber and rayon"
               ]
             }
           ],
@@ -163,8 +157,7 @@
             {
               "document": "pirelli-fsc-tyre",
               "terms": [
-                "natural rubber",
-                "rayon"
+                "These tyres contain FSC-certified natural rubber and rayon"
               ]
             }
           ]
@@ -178,7 +171,7 @@
             {
               "document": "bmw-pirelli-fsc",
               "terms": [
-                "Forest Stewardship Council"
+                "independent Forest Stewardship Council (FSC)"
               ]
             }
           ],
@@ -186,7 +179,7 @@
             {
               "document": "pirelli-fsc-tyre",
               "terms": [
-                "Forest Stewardship Council"
+                "FSC-certified (Forest Stewardship Council) tyres"
               ]
             }
           ]
@@ -216,8 +209,7 @@
             {
               "document": "pirelli-fsc-tyre",
               "terms": [
-                "Rome",
-                "Georgia"
+                "Pirelli’s Rome, Georgia factory"
               ]
             }
           ],
@@ -225,8 +217,7 @@
             {
               "document": "bmw-pirelli-fsc",
               "terms": [
-                "Rome",
-                "Georgia"
+                "its US plant in Rome, Georgia"
               ]
             }
           ]
@@ -256,7 +247,7 @@
             {
               "document": "pirelli-living-rubber",
               "terms": [
-                "PT Reki"
+                "coordinated by the local consortium PT Restorasi Ekosistem Indonesia (PT Reki)"
               ]
             }
           ]
@@ -270,8 +261,7 @@
             {
               "document": "pirelli-living-rubber",
               "terms": [
-                "Hutan Harapan",
-                "Sumatra"
+                "Hutan Harapan rainforest (island of Sumatra)"
               ]
             }
           ]
@@ -288,7 +278,7 @@
   },
   {
     "id": "fresh-rubber-partial",
-    "question": "What conservation area did the October 2021 announcement target, and how much of that area had actually been conserved by the end of October 2021?",
+    "question": "How large an area did the October 2021 announcement aim to conserve without deforestation, and how much of that area had actually been conserved by the end of October 2021?",
     "category": "abstention",
     "as_of": "2021-10-31",
     "answerability": "partial",
@@ -301,7 +291,7 @@
             {
               "document": "pirelli-living-rubber",
               "terms": [
-                "2,700 hectares"
+                "conserving a deforestation-free area of 2,700 hectares"
               ]
             }
           ]
@@ -333,8 +323,8 @@
             {
               "document": "eudr-amendment-2024",
               "terms": [
-                "30 December 2025",
-                "Subject to paragraph"
+                "in Article 38, paragraphs 2 and 3 are replaced by the following",
+                "shall apply from 30 December 2025"
               ]
             }
           ]
@@ -364,8 +354,8 @@
             {
               "document": "eudr-original-2023",
               "terms": [
-                "30 December 2024",
-                "Subject to paragraph"
+                "Subject to paragraph 3 of this Article",
+                "shall apply from 30 December 2024"
               ]
             }
           ]
@@ -379,8 +369,8 @@
             {
               "document": "eudr-amendment-2025",
               "terms": [
-                "30 December 2026",
-                "Subject to paragraph"
+                "Article 38 is replaced by the following",
+                "shall apply from 30 December 2026"
               ]
             }
           ]
@@ -394,15 +384,15 @@
             {
               "document": "eudr-original-2023",
               "terms": [
-                "30 December 2024"
+                "Subject to paragraph 3 of this Article",
+                "shall apply from 30 December 2024"
               ]
             },
             {
               "document": "eudr-amendment-2025",
               "terms": [
-                "Article",
-                "replaced",
-                "30 December 2026"
+                "Article 38 is replaced by the following",
+                "shall apply from 30 December 2026"
               ]
             }
           ]
