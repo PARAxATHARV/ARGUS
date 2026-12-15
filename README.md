@@ -1,55 +1,107 @@
-# BMW ARGUS
+# ARGUS
 
-ARGUS is a local NLP research project for investigating publicly documented supply-chain risks and their potential implications for BMW. It has no affiliation with BMW.
+Local, evidence-grounded research for supply chains and sustainability. An independent academic project, not affiliated with BMW.
 
-See the [master implementation playbook](BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) for the design and [project status](PROJECT_STATUS.md) for measured results and remaining exam requirements.
+ARGUS combines a conversational Qwen3.5 4B Deep Agent with local document search, graph exploration, optional web search and independent textual claim checks.
 
-## Launch ARGUS chat
+![ARGUS architecture](docs/assets/architecture.svg)
 
-Run from the repository root on Python 3.11. Keep Ollama running in the background. Include `--group training --group ann` in the same sync if you use the optional training and ANN commands. Run `uv run --frozen argus prepare-verifier` once if you still need the local DeBERTa checkpoint.
+[Architecture](docs/architecture.md) · [Operating guide](docs/argus-chat.md) · [Research documentation](docs/README.md) · [Project status](docs/status.md)
+
+## Quick start
+
+Requires Git, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com/) and Python 3.11. The reference environment is an Apple Silicon Mac with 16 GB unified memory. First-time dependency and model downloads require internet access and sufficient disk space.
 
 ```bash
-git switch main
-git pull --ff-only
+git clone https://github.com/PARAxATHARV/ARGUS.git
+cd ARGUS
+uv python install 3.11
 uv sync --frozen --group ui
-ollama list
-uv run --offline --frozen --no-sync \
-  python -m streamlit run src/argus/app.py \
+ollama pull qwen3.5:4b
+```
+
+Start Ollama using its desktop application or run `ollama serve` in a separate terminal if needed. Confirm with `ollama list`.
+
+```bash
+uv run --offline --frozen --no-sync python -m streamlit run src/argus/app.py \
   --server.address 127.0.0.1 --server.port 8501
 ```
 
-Open [ARGUS at localhost](http://localhost:8501). Start Ollama from its desktop app or run `ollama serve` in a separate terminal if needed. Install the pinned model once with `ollama pull qwen3.5:4b` if it is missing. Chat and attachment analysis can run before a corpus exists. The local research tools reuse the development database and a matching graph when available. See [development acquisition](docs/bmw-development-corpus.md) for a fresh checkout. Existing users can keep their local corpus and graph.
+Open [localhost:8501](http://localhost:8501). General conversation and document attachments do not require a prebuilt corpus.
 
-Use **Chat** for conversation, attached documents and tool-driven research. With **Check cited claims** enabled, ARGUS checks the final wording against its citations using the local DeBERTa checkpoint. The results appear beside each claim. Open **Evidence and citations** to read the passages or **Research activity** to inspect what Qwen did. The **Workspace** menu links to the investigator, evidence, retrieval, graph, uploads and evaluation.
+## Enable local research
 
-Choose **System**, **Light**, or **Dark** from the theme control in the top-right app menu.
-
-### Optional live web
-
-For Brave Search, run this in the same Mac Terminal tab that launches Streamlit. Paste the key at the hidden prompt. If you already exported `BRAVE_SEARCH_API_KEY` in that tab, set only the provider.
-
-```zsh
-export ARGUS_WEB_PROVIDER=brave
-read -rs 'BRAVE_SEARCH_API_KEY?Brave Search API key: '
-printf '\n'
-export BRAVE_SEARCH_API_KEY
-```
-
-Launch ARGUS with **Auto** selected. When a provider is configured, **Allow web search** beside the composer defaults on and Qwen chooses whether the question needs it. Turn the switch off for private chats. General conversation and Local research keep web calls disabled. Brave finds candidate pages, and ARGUS opens the publisher page before citing it. See [.env.example](.env.example) and the [operating guide](docs/argus-chat.md#configure-web-search) for Tavily and SearXNG setup.
-
-### Verify your checkout
+Prepare the pinned checkpoints once:
 
 ```bash
+uv run --frozen argus prepare-embeddings
+uv run --frozen argus prepare-reranker
+uv run --frozen argus prepare-ner
+uv run --frozen argus prepare-verifier
+```
+
+Acquire the original development documents using the downloader (requires curl). Review source permissions and extraction; publisher access and content may change. Do not circumvent access restrictions.
+
+```bash
+uv run --frozen python scripts/fetch-bmw-development.py
+uv run --offline --frozen --no-sync argus ingest \
+  --manifest data/manifest.bmw-development.jsonl \
+  --db artifacts/bmw-development/corpus.sqlite3
+```
+
+Follow [additional source preparation](docs/phase1-fresh-development.md) to acquire and review the nine newer records and ingest their generated manifest. A new index need not have the same snapshot number or source bytes as the historical development index. Existing users should reuse their local database.
+
+With Ollama running, build the matching graph:
+
+```bash
+uv run --offline --frozen --no-sync argus graph-build --all-windows
+```
+
+The build defaults to the latest snapshot. Use `--max-new-windows 10` for a bounded first batch; rerun to resume. Graph publication is separate from ingestion.
+
+## Optional web search
+
+Configure one provider in the shell launching Streamlit. For Brave:
+
+```bash
+export ARGUS_WEB_PROVIDER=brave
+```
+
+Set `BRAVE_SEARCH_API_KEY` securely in that shell using your secret manager. Never commit credentials. In Auto mode, enable **Allow web search**. Qwen chooses whether to search, and Brave leads must be opened as publisher excerpts before citation. [Provider configuration and privacy](docs/argus-chat.md#configure-web-search).
+
+## Workspace
+
+| Page | Purpose |
+| --- | --- |
+| Chat | Natural conversation, attachments, follow-ups, local and web research |
+| Investigate | Reproducible bounded research investigator |
+| Evidence explorer | Canonical passages, entities and optional climate assessment |
+| Retrieval comparison | Compare keyword, dense, fused and reranked search |
+| Relationship graph | Explore source-backed candidate relationships |
+| Upload documents | Validate and permanently index a source |
+| Evaluation | Inspect recorded development runs |
+
+Research controls grant capabilities, not a hardcoded intent router. DeBERTa checks final claim wording against exact citations when enabled. Findings remain provisional.
+
+## Development
+
+```bash
+uv lock --check --offline
 uv run --offline --frozen --no-sync pytest -q
 uv run --offline --frozen --no-sync python scripts/chat-smoke.py \
   --cases greeting general local followup attachment
 ```
 
-See the [chat operating guide](docs/argus-chat.md) for the architecture, tool inventory, measured acceptance checks and current research limits. [Qwen and Deep Agents architecture decision](docs/decisions/008-conversational-chief-agent.md)
+Include `--group ann --group training` in the same `uv sync` command for optional experiments. Live smoke tests require Ollama; corpus cases require the prepared index. See [contributing](docs/contributing.md).
 
-## Research and reproduction
+| Directory | Contents |
+| --- | --- |
+| `src/argus/` | Application, agent, NLP tools and research commands |
+| `tests/` | Regression and integration tests |
+| `scripts/` | Source acquisition and smoke tests |
+| `configs/` | Experiment settings |
+| `data/` | Manifests, aliases and development fixtures |
+| `docs/` | Architecture, instructions, decisions and research history |
+| `results/` | Recorded aggregate measurements |
 
-- **Runtime fixture** exercises the real Ollama and Deep Agents stack on fictional supply-chain data. Run `uv run --frozen argus phase0 --probe-format` after `uv sync --frozen`. It writes traces under `artifacts/phase0/`.
-- **Corpus** covers the [BMW development sources and indexing](docs/bmw-development-corpus.md) and the [small graphite pilot](docs/phase1-corpus.md).
-- **Investigator** uses the [CLI and baseline strategies](docs/phase2-investigator.md), [retrieval comparison](docs/phase3-retrieval.md) and [relationship index](docs/phase3-relationships.md). See the [optional HNSW benchmark](docs/phase3-ann.md) for the measured exact-versus-ANN comparison.
-- **Training and evaluation** documents the [published-label BERT experiments](docs/decisions/007-published-label-classifiers.md) and [paired chat comparison on reviewed questions](docs/phase5-frozen-preparation.md#compare-chat-verification).
+Keep model weights, source bytes, databases, private answers, secrets and traces in ignored local paths. The documented development corpus contains 39 documents and 357 windows; generation 6 contains 12 candidate assertions. The pre-cleanup application passed 153 regression tests. Independent held-out evaluation and fact-release validation remain open. See [status](docs/status.md).
