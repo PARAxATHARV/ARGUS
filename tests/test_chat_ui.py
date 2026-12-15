@@ -11,6 +11,8 @@ def test_chat_submission_rerun_history_and_secondary_pages(tmp_path, monkeypatch
     from argus import ui_components as ui
     store = ConversationStore(tmp_path / "ui.sqlite3")
     monkeypatch.setattr(ui, "open_store", lambda *args: store)
+    monkeypatch.setenv("ARGUS_WEB_PROVIDER", "brave")
+    monkeypatch.setenv("BRAVE_SEARCH_API_KEY", "fixture-key")
 
     async def response(*args, **kwargs):
         return "Hello, this is a fixture response.", {"kind": "general", "reason": "completed", "title": "Fixture chat"}
@@ -19,6 +21,7 @@ def test_chat_submission_rerun_history_and_secondary_pages(tmp_path, monkeypatch
     app = st_test.AppTest.from_file(str(Path(__file__).resolve().parents[1] / "src/argus/app.py"))
     app = app.run()
     assert not app.exception
+    assert any(node.value == "Brave Search configured" for node in app.sidebar.caption)
     assert app.sidebar.selectbox(key="argus_page").value == "Chat"
     app.chat_input[0].set_value("Hello").run()
     assert not app.exception

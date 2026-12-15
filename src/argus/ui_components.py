@@ -10,7 +10,7 @@ import streamlit as st
 
 from argus.chat_agent import MODES, ChatOptions, chat_turn
 from argus.conversation_store import DEFAULT_CHAT_DB, ConversationStore, parse_attachment
-from argus.web_search import configured_provider
+from argus.web_search import BraveSearch
 
 STARTERS = (
     "What lithium products did Livent agree to supply BMW?",
@@ -131,7 +131,10 @@ def conversation_sidebar(store, provider):
                     ss.pop("argus_delete_pending", None)
                     st.rerun()
     st.sidebar.caption("Qwen3.5 4B · " + ("Ollama available" if ollama_available() else "Ollama unreachable"))
-    st.sidebar.caption("Web provider configured" if provider else "Web provider unconfigured")
+    if isinstance(provider, BraveSearch):
+        st.sidebar.caption("Brave Search configured")
+    else:
+        st.sidebar.caption("Web provider configured" if provider else "Web provider unconfigured")
 
 
 def source_cards(row_id, data):
@@ -176,6 +179,8 @@ def activity(data):
                 st.write(TOOL_LABELS.get(event["tool"], event["tool"]))
             elif event["event"] == "local_search":
                 st.caption(f"{', '.join(event['methods'])} · {event['returned']} passages")
+            elif event["event"] == "web_leads_found":
+                st.caption(f"{event['returned']} search leads")
             elif event["event"] == "claim_check":
                 st.caption(f"Evidence [{event['ref']}] · {event['label']}")
             elif event["event"] in {"capability_error", "web_unavailable", "tool_error", "runtime_error"}:
@@ -283,7 +288,7 @@ def chat_workspace(store, provider):
                           disabled=mode in {"General conversation", "Local research"})
         st.caption("Web search sends the selected query to the configured provider.")
         if web and not provider:
-            st.info("Set up Tavily or SearXNG to use live web research.")
+            st.info("Set up Brave Search, Tavily or SearXNG to use live web research.")
         verify = st.checkbox("Offer live verification", True, key="argus_verify",
                              disabled=mode == "General conversation")
         day = st.date_input("Publication cutoff", value=None, key="argus_cutoff")

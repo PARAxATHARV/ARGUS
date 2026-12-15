@@ -6,7 +6,7 @@ import json
 import os
 import socket
 import ssl
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from time import monotonic
 from typing import Protocol
@@ -78,7 +78,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def provider_request(request):
+def provider_json(request):
     deadline = monotonic() + 10
     try:
         with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=9) as response:
@@ -88,6 +88,11 @@ def provider_request(request):
         raise WebError(f"Web search {message.get(exc.code, 'provider returned HTTP ' + str(exc.code))}") from None
     except (URLError, OSError, ValueError):
         raise WebError("Web search provider is unreachable or returned invalid data") from None
+    return payload
+
+
+def provider_request(request):
+    payload = provider_json(request)
     if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
         raise WebError("Web search provider returned an invalid result list")
     return payload["results"]
@@ -174,6 +179,30 @@ class SearchProvider(Protocol):
 
 
 @dataclass(frozen=True)
+class BraveSearch:
+    key: str = field(repr=False)
+
+    def search(self, query, limit, cutoff):
+        if len(query) > 600 or len(query.split()) > 75:
+            raise WebError("Shorten the Brave search to at most 600 characters and 75 words")
+        # Brave's page age can reflect an edit. Enforce the publication cutoff
+        # using metadata from the publisher page when the lead is opened.
+        params = urlencode({"q": query, "count": limit, "result_filter": "web",
+                            "text_decorations": "false"})
+        request = Request(f"https://api.search.brave.com/res/v1/web/search?{params}",
+                          headers={"Accept": "application/json", "X-Subscription-Token": self.key})
+        payload = provider_json(request)
+        if not isinstance(payload, dict) or payload.get("type") != "search":
+            raise WebError("Brave returned an invalid search response")
+        web = payload.get("web")
+        if web is None:
+            return []
+        if not isinstance(web, dict) or not isinstance(web.get("results"), list):
+            raise WebError("Brave returned an invalid result list")
+        return web["results"]
+
+
+@dataclass(frozen=True)
 class Tavily:
     key: str
 
@@ -198,7 +227,10 @@ class SearXNG:
 
 def configured_provider(env=None):
     env = os.environ if env is None else env
-    mode = env.get("ARGUS_WEB_PROVIDER", "").lower()
+    mode = env.get("ARGUS_WEB_PROVIDER", "").strip().lower()
+    if mode == "brave":
+        key = env.get("BRAVE_SEARCH_API_KEY", "").strip()
+        return BraveSearch(key) if key else None
     if mode == "searxng":
         url = env.get("ARGUS_SEARXNG_URL", "").strip()
         try:
@@ -216,6 +248,7 @@ def configured_provider(env=None):
 def search_results(provider, query, limit, cutoff):
     sources = {}
     retrieved = utc_now()
+    discovery_only = isinstance(provider, BraveSearch)
     for entry in provider.search(query, limit, cutoff):
         if not isinstance(entry, dict):
             continue
@@ -223,14 +256,17 @@ def search_results(provider, query, limit, cutoff):
             url = public_url(str(entry.get("url") or ""))
         except WebError:
             continue
-        day = publication_date(entry.get("published_date") or entry.get("publishedDate"))
-        if cutoff and (not day or day > cutoff.isoformat()):
-            continue
-        excerpt = str(entry.get("content") or "").strip()[:900]
-        if excerpt:
-            title = str(entry.get("title") or urlsplit(url).hostname)[:240]
-            sources.setdefault(url, web_evidence(url, title, None, day, retrieved,
-                                                 excerpt, kind="search excerpt"))
+        title = str(entry.get("title") or urlsplit(url).hostname)[:240]
+        if discovery_only:
+            sources.setdefault(url, {"source_url": url, "title": title})
+        else:
+            day = publication_date(entry.get("published_date") or entry.get("publishedDate"))
+            if cutoff and (not day or day > cutoff.isoformat()):
+                continue
+            excerpt = str(entry.get("content") or "").strip()[:900]
+            if excerpt:
+                sources.setdefault(url, web_evidence(url, title, None, day, retrieved,
+                                                     excerpt, kind="search excerpt"))
         if len(sources) >= limit:
             break
     return list(sources.values())

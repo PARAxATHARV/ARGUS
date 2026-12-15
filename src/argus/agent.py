@@ -249,7 +249,7 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
                 size = len(str(item.content)) + len(str(getattr(item, "tool_calls", ())))
                 if isinstance(item, ToolMessage) and size > max(0, remainder):
                     content = str(item.content)
-                    refs = re.findall(r'"ref"\s*:\s*(\d+)', content)
+                    refs = re.findall(r'"ref"\s*:\s*"?([0-9]+|W[1-9][0-9]*)', content)
                     item = item.model_copy(update={"content": "Earlier result compacted. "
                         + ("Reopen evidence " + ", ".join(dict.fromkeys(refs)) if refs else "See recent tools or history.")})
                     size = len(str(item.content))

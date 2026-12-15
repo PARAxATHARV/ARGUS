@@ -20,6 +20,7 @@ from argus.conversation_store import ConversationStore, utc_now
 from argus.corpus import Corpus
 from argus.investigator import CONTEXT_TOKENS, DATABASE, MODEL_CACHE
 from argus.relationships import RelationshipIndex
+from argus.web_search import BraveSearch
 
 MODES = ("Auto", "General conversation", "Local research", "Web search", "Deep research")
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=72)]
@@ -152,6 +153,7 @@ class ConversationRun(BoundedRun):
     searches: set = field(default_factory=set)
     checks: dict = field(default_factory=dict)
     web_cache: dict = field(default_factory=dict)
+    web_leads: dict[str, dict] = field(default_factory=dict)
     page_cache: dict = field(default_factory=dict)
     memory: str = ""
     completion_reason = "research_submitted"
@@ -250,6 +252,9 @@ async def chat_turn(store, chat, user_row, options, *, db=DATABASE, model_cache=
         policy += " Use verify_claim when evidence is ambiguous or the claim is consequential, then revise or qualify if needed."
     if options.web and not provider:
         policy += " The web provider is unconfigured. When current information is requested, report the gap. If useful, provide a short cited account of indexed historical evidence."
+    if "web" in run.allowed_origins and isinstance(provider, BraveSearch):
+        policy += (" Brave returns temporary W leads. Open a relevant lead with read_web_source before searching again. "
+                   "Use the numeric ref returned by the publisher read for citation. Keep lead titles and IDs out of the reply and recap.")
     if run.has_history:
         policy += " Resolve pronouns from prior relevant turns. Reopen search results if the prior answer had no evidence."
     if older:
@@ -311,8 +316,10 @@ async def chat_turn(store, chat, user_row, options, *, db=DATABASE, model_cache=
     web_status = None
     if any(e["event"] == "web_unavailable" for e in run.events):
         web_status = "Live web is unavailable because no provider is configured."
-    elif run.web_calls and (not any(e["event"] == "web_results" and e.get("references") for e in run.events)):
-        web_status = "Web requests returned no eligible source evidence."
+    elif run.web_calls and not any(e["event"] == "web_source_read" or
+                                   (e["event"] == "web_results" and e["references"]) for e in run.events):
+        web_status = ("Search returned leads, but no eligible publisher page was read." if run.web_leads
+                      else "Web requests returned no eligible source evidence.")
     if web_status and payload["kind"] == "incomplete":
         text = f"{web_status} {text}"
     run.record("stop", reason=reason)

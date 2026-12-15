@@ -29,7 +29,11 @@ Attach a text-bearing PDF, HTML or UTF-8 CSV using the composer. Up to three att
 
 ## Configure web search
 
-Set either provider in the shell that launches the app. Keep credentials outside Git. To enable Tavily, set `ARGUS_WEB_PROVIDER=tavily` and load `TAVILY_API_KEY` from your local secret manager. For self-hosted SearXNG with JSON output enabled, use:
+Set one provider in the shell that launches the app. Keep credentials outside Git.
+
+For Brave, follow the [Terminal setup](../README.md#optional-live-web) for `ARGUS_WEB_PROVIDER=brave` and `BRAVE_SEARCH_API_KEY`. Open **Research controls** and allow external web requests. Ask a current question and look for the web search and publisher read in **Research activity**. Brave discovery results last for the current turn. Saved web citations contain excerpts obtained separately from publisher pages. Historical cutoffs use the publication date on the publisher page when available. [Brave Web Search reference](https://api-dashboard.search.brave.com/api-reference/web/search/get) · [Brave API terms](https://api-dashboard.search.brave.com/documentation/resources/terms-of-service)
+
+To enable Tavily, set `ARGUS_WEB_PROVIDER=tavily` and load `TAVILY_API_KEY` from your local secret manager. For self-hosted SearXNG with JSON output enabled, use:
 
 ```bash
 export ARGUS_WEB_PROVIDER=searxng

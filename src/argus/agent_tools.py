@@ -7,6 +7,7 @@ from datetime import date
 from functools import lru_cache
 from threading import RLock
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from langchain_core.tools import tool
 from pydantic import Field, StringConstraints
@@ -17,13 +18,14 @@ from argus.ner import DistilBertNER
 from argus.ranking import MiniLMReranker
 from argus.unified_retrieval import retrieve_unified
 from argus.verifier import DebertaNLI, MODEL_ID, MODEL_REVISION, source_for
-from argus.web_search import WebError, page_text, read_public_page, search_results, web_evidence
+from argus.web_search import BraveSearch, WebError, page_text, read_public_page, search_results, web_evidence
 from argus.workspace import document_spans
 
 Query = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
 Claim = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
 Reference = Annotated[int, Field(ge=1)]
 References = Annotated[list[Reference], Field(min_length=1, max_length=4)]
+WebLead = Annotated[str, StringConstraints(pattern=r"^W[1-9][0-9]*$")]
 SmallCount = Annotated[int, Field(ge=1, le=5)]
 NEURAL_LOCK = RLock()
 IO_WORKERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="argus-io")
@@ -254,7 +256,7 @@ def build_tools(run):
     @tool
     async def search_web(query: Query, limit: Annotated[int, Field(ge=1, le=4)] = 3,
                          published_before: str | None = None) -> dict:
-        """Find current public sources, preferably primary sources. Only send public search terms. Returns provider excerpts; inspect the source for exact wording."""
+        """Find public sources. Send only public search terms. Open any W-prefixed leads with read_web_source before using them as evidence."""
         begin("search_web")
         if not run.provider:
             run.record("web_unavailable")
@@ -269,11 +271,23 @@ def build_tools(run):
             run.web_calls += 1
             run.record("web_request", operation="search", number=run.web_calls)
             sources = await background(search_results, run.provider, query, limit, cutoff)
-            hits = [fetched(run, {**source, "cutoff": cutoff.isoformat() if cutoff else None}) for source in sources]
-            result = {"status": "found" if hits else "no_eligible_results", "hits": hits,
-                      "cutoff": str(cutoff) if cutoff else None}
+            run.check_open()
+            day = cutoff.isoformat() if cutoff else None
+            if isinstance(run.provider, BraveSearch):
+                leads = []
+                for source in sources:
+                    ref = f"W{len(run.web_leads) + 1}"
+                    url = source["source_url"]
+                    run.web_leads[ref] = {"source_url": url, "cutoff": day}
+                    leads.append({"ref": ref, "title": source["title"], "publisher_host": urlsplit(url).hostname})
+                result = {"status": "leads_found" if leads else "no_eligible_results", "leads": leads,
+                          "cutoff": day, "hint": "Open a W ref with read_web_source to obtain a numeric citation."}
+                run.record("web_leads_found", returned=len(leads))
+            else:
+                hits = [fetched(run, {**source, "cutoff": day}) for source in sources]
+                result = {"status": "found" if hits else "no_eligible_results", "hits": hits, "cutoff": day}
+                run.record("web_results", references=[item["ref"] for item in hits])
             run.web_cache[key] = result
-            run.record("web_results", references=[item["ref"] for item in hits])
             return result
         except (ValueError, OSError) as exc:
             if isinstance(exc, RunStop):
@@ -281,12 +295,14 @@ def build_tools(run):
             return run.problem("search_web", exc)
 
     @tool
-    async def read_web_source(ref: Reference, offset: Annotated[int, Field(ge=0, le=120000)] = 0) -> dict:
-        """Read a public page from a web result seen in this turn. No arbitrary URLs. The offset selects text from the extracted page."""
+    async def read_web_source(ref: Reference | WebLead, offset: Annotated[int, Field(ge=0, le=120000)] = 0) -> dict:
+        """Read a public page for a W-prefixed lead or numeric web ref from this turn. Returns a numeric evidence ref for the publisher excerpt. Set offset to read further."""
         begin("read_web_source")
         try:
-            source = checked_source(run, ref)
-            if source["origin"] != "web":
+            source = run.web_leads.get(ref) if isinstance(ref, str) else checked_source(run, ref)
+            if source is None:
+                return {"status": "unknown_web_lead", "hint": "Choose a lead returned by search_web this turn."}
+            if isinstance(ref, int) and source["origin"] != "web":
                 return {"status": "not_a_web_reference"}
             url = source["source_url"]
             if url not in run.page_cache:
@@ -307,10 +323,11 @@ def build_tools(run):
             excerpt = text[offset:offset + 1500]
             if not excerpt:
                 return {"status": "offset_outside_page"}
-            item = web_evidence(final_url, title or source["title"], publisher, day,
+            item = web_evidence(final_url, title or source.get("title") or urlsplit(final_url).hostname, publisher, day,
                                 run.started_at, excerpt, kind=f"page text at {offset}")
-            return {"source": fetched(run, {**item, "cutoff": cutoff.isoformat() if cutoff else None}),
-                    "has_more": offset + len(excerpt) < len(text)}
+            evidence = fetched(run, {**item, "cutoff": cutoff.isoformat() if cutoff else None})
+            run.record("web_source_read", ref=evidence["ref"])
+            return {"source": evidence, "has_more": offset + len(excerpt) < len(text)}
         except (ValueError, OSError) as exc:
             if isinstance(exc, RunStop):
                 raise

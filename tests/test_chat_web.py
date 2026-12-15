@@ -1,11 +1,12 @@
 import json
 from datetime import date
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from argus.chat_agent import ChatOptions
-from argus.web_search import WebError, configured_provider, public_url, resolve_public, search_results
+from argus.web_search import BraveSearch, WebError, configured_provider, public_url, resolve_public, search_results
 from test_chat import ScriptedModel, call, run_turn
 from test_enhanced_search import population
 
@@ -34,6 +35,65 @@ def test_adapter_handles_order_duplicates_missing_dates_and_unconfigured():
     assert len(search_results(Provider(), "graphite", 4, date(2024, 12, 1))) == 1
     assert len(search_results(Provider(), "graphite", 4, None)) == 2
     assert not search_results(Provider(), "graphite", 4, date(2024, 1, 1))
+
+
+def test_brave_request_and_discovery_results():
+    assert configured_provider({"ARGUS_WEB_PROVIDER": "brave"}) is None
+    assert configured_provider({"ARGUS_WEB_PROVIDER": "brave", "TAVILY_API_KEY": "test-key"}) is None
+    provider = configured_provider({"ARGUS_WEB_PROVIDER": "brave", "BRAVE_SEARCH_API_KEY": "  fake-key  "})
+    assert isinstance(provider, BraveSearch)
+    assert "fake-key" not in repr(provider)
+    response = {"type": "search", "web": {"results": [
+        {"url": "https://example.com/report#first", "title": "Discovery title", "description": "Provider-only text",
+         "page_age": "2024-06-01T00:00:00"},
+        {"url": "https://example.com/report", "title": "Duplicate"},
+        {"url": "http://127.0.0.1/admin", "title": "Private address"},
+    ]}}
+    with patch("argus.web_search.provider_json", return_value=response) as request:
+        results = search_results(provider, "graphite & battery", 3, date(2024, 5, 1))
+    sent = request.call_args.args[0]
+    parts = urlsplit(sent.full_url)
+    assert (parts.scheme, parts.netloc, parts.path) == ("https", "api.search.brave.com", "/res/v1/web/search")
+    assert parse_qs(parts.query) == {"q": ["graphite & battery"], "count": ["3"], "result_filter": ["web"],
+                                    "text_decorations": ["false"]}
+    assert sent.get_header("X-subscription-token") == "fake-key"
+    assert results == [{"source_url": "https://example.com/report", "title": "Discovery title"}]
+    with patch("argus.web_search.provider_json", return_value={"type": "search"}) as request:
+        assert provider.search("graphite", 1, None) == []
+        request.assert_called_once()
+
+
+@pytest.mark.parametrize("cutoff, expects_citation", [(None, True), (date(2024, 6, 1), True),
+                                                    (date(2024, 5, 1), False)])
+def test_brave_requires_publisher_read_and_persists_only_publisher_evidence(tmp_path, cutoff, expects_citation):
+    results = [{"url": "https://example.com/report", "title": "Transient discovery title",
+                "description": "Transient Brave snippet", "page_age": "2024-04-01"}]
+    submit = {"items": [{"text": "The release discusses graphite.", "refs": [1]}], "gaps": []} if expects_citation else {
+        "items": [], "gaps": ["No eligible publication was available."]}
+    answers = [call("search_web", {"query": "graphite"}), call("read_web_source", {"ref": "W9"}, 2),
+               call("read_web_source", {"ref": "W1"}, 3), call("submit_research", submit, 4)]
+    page = ('<title>Publisher title</title><meta property="article:published_time" content="2024-06-01">'
+            '<article>The release discusses graphite.</article>')
+    with (patch("argus.web_search.provider_json", return_value={"type": "search", "web": {"results": results}}),
+          patch("argus.agent_tools.read_public_page",
+                return_value=("https://example.com/report", page, "text/html")) as read):
+        store, chat, user, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers),
+                                                   ChatOptions(web=True, cutoff=cutoff), provider=BraveSearch("fake-key"))
+    read.assert_called_once_with("https://example.com/report")
+    assert data["kind"] == "research"
+    assert bool(data["sources"]) == expects_citation
+    if expects_citation:
+        assert data["sources"][1]["publication_date"] == "2024-06-01"
+        assert data["web_status"] is None
+    else:
+        assert "no eligible publisher page" in data["web_status"]
+    store.add_reply(chat, user["id"], text, data)
+    with store.connect() as conn:
+        citations = [json.loads(row["data"]) for row in conn.execute("SELECT data FROM citations")]
+    assert [citation["title"] for citation in citations] == (["Publisher title"] if expects_citation else [])
+    persisted = json.dumps([citations, store.messages(chat)])
+    assert "Transient Brave snippet" not in persisted
+    assert "Transient discovery title" not in persisted
 
 
 @pytest.mark.parametrize("url", ["http://127.0.0.1/x", "http://[::1]/", "file:///tmp/test",

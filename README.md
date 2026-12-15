@@ -63,7 +63,16 @@ Use **Chat** for conversation, attached documents and tool-driven research. **Re
 
 ### Optional live web
 
-For Tavily, set `ARGUS_WEB_PROVIDER=tavily` and supply `TAVILY_API_KEY` through your shell or local secret manager before launching. For an administrator-controlled SearXNG instance with JSON search enabled, set `ARGUS_WEB_PROVIDER=searxng` and `ARGUS_SEARXNG_URL`, for example `http://127.0.0.1:8888`. Enable **Allow external web requests** in the chat before a turn that can use the provider. The provider receives the query. Keep this off for sensitive conversations. See [.env.example](.env.example) and the [operating guide](docs/argus-chat.md) for setup and limitations.
+For Brave Search, run this in the same Mac Terminal tab that launches Streamlit. Paste the key at the hidden prompt. If you already exported `BRAVE_SEARCH_API_KEY` in that tab, set only the provider.
+
+```zsh
+export ARGUS_WEB_PROVIDER=brave
+read -rs 'BRAVE_SEARCH_API_KEY?Brave Search API key: '
+printf '\n'
+export BRAVE_SEARCH_API_KEY
+```
+
+Launch ARGUS and enable **Research controls → Allow external web requests**. Brave finds candidate pages. ARGUS opens the publisher page before it can cite that source. The provider receives the query, so keep external search off for sensitive conversations. See [.env.example](.env.example) and the [operating guide](docs/argus-chat.md#configure-web-search) for Tavily and SearXNG setup.
 
 ### Verify your checkout
 
