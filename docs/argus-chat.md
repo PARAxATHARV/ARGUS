@@ -33,6 +33,8 @@ Set one provider in the shell that launches the app. Keep credentials outside Gi
 
 For Brave, follow the [Terminal setup](../README.md#optional-live-web) for `ARGUS_WEB_PROVIDER=brave` and `BRAVE_SEARCH_API_KEY`. When a provider is configured, **Allow web search** starts on beside the composer. The session remembers if you turn it off. Auto lets the same Qwen agent choose whether to search, including one bounded review of a tool-free draft when live web is available. The review can invoke the tool or keep the draft. General conversation and Local research keep web calls disabled. Ask a current question and look for the web search and publisher read in **Research activity**. Brave discovery results last for the current turn. Saved web citations contain excerpts obtained separately from publisher pages. Historical cutoffs use the publication date on the publisher page when available. [Brave Web Search reference](https://api-dashboard.search.brave.com/api-reference/web/search/get) · [Brave API terms](https://api-dashboard.search.brave.com/documentation/resources/terms-of-service)
 
+If a publisher page is slow or unavailable, Qwen can try other relevant search results within the same request budget. **Research activity** shows failed page reads and successful citations. If no eligible page opens, the reply reports the evidence gap.
+
 To enable Tavily, set `ARGUS_WEB_PROVIDER=tavily` and load `TAVILY_API_KEY` from your local secret manager. For self-hosted SearXNG with JSON output enabled, use:
 
 ```bash

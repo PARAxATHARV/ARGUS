@@ -281,7 +281,7 @@ def build_tools(run):
                     run.web_leads[ref] = {"source_url": url, "cutoff": day}
                     leads.append({"ref": ref, "title": source["title"], "publisher_host": urlsplit(url).hostname})
                 result = {"status": "leads_found" if leads else "no_eligible_results", "leads": leads,
-                          "cutoff": day, "hint": "Open a W ref with read_web_source to obtain a numeric citation."}
+                          "cutoff": day, "hint": "Open a W ref with read_web_source. You can pass other relevant W refs in alternatives."}
                 run.record("web_leads_found", returned=len(leads))
             else:
                 hits = [fetched(run, {**source, "cutoff": day}) for source in sources]
@@ -294,10 +294,7 @@ def build_tools(run):
                 raise
             return run.problem("search_web", exc)
 
-    @tool
-    async def read_web_source(ref: Reference | WebLead, offset: Annotated[int, Field(ge=0, le=120000)] = 0) -> dict:
-        """Read a public page for a W-prefixed lead or numeric web ref from this turn. Returns a numeric evidence ref for the publisher excerpt. Set offset to read further."""
-        begin("read_web_source")
+    async def read_publisher_excerpt(ref, offset, cutoff):
         try:
             source = run.web_leads.get(ref) if isinstance(ref, str) else checked_source(run, ref)
             if source is None:
@@ -305,19 +302,26 @@ def build_tools(run):
             if isinstance(ref, int) and source["origin"] != "web":
                 return {"status": "not_a_web_reference"}
             url = source["source_url"]
+            if url in run.page_failures:
+                return run.page_failures[url]
             if url not in run.page_cache:
                 if run.web_calls >= run.web_limit:
                     return {"status": "web_budget"}
                 run.web_calls += 1
                 run.record("web_request", operation="page", number=run.web_calls)
-                final_url, raw, content_type = await background(read_public_page, url)
-                title, publisher, day, text = page_text(raw, content_type)
-                if not text:
-                    raise WebError("No accessible text on the page")
+                try:
+                    final_url, raw, content_type = await background(read_public_page, url)
+                    title, publisher, day, text = page_text(raw, content_type)
+                    if not text:
+                        raise WebError("No accessible text on the page")
+                except WebError as exc:
+                    failure = run.problem("read_web_source", exc)
+                    run.page_failures[url] = failure
+                    return failure
                 run.page_cache[url] = (final_url, title, publisher, day, text[:122000])
             final_url, title, publisher, day, text = run.page_cache[url]
             # A search-engine date does not date the current body of a page.
-            cutoff = narrow_cutoff(run.cutoff, source.get("cutoff"))
+            cutoff = narrow_cutoff(cutoff, source.get("cutoff"))
             if cutoff and (not day or day > cutoff.isoformat()):
                 return {"status": "page_date_unknown_or_outside_publication_cutoff"}
             excerpt = text[offset:offset + 1500]
@@ -327,11 +331,30 @@ def build_tools(run):
                                 run.started_at, excerpt, kind=f"page text at {offset}")
             evidence = fetched(run, {**item, "cutoff": cutoff.isoformat() if cutoff else None})
             run.record("web_source_read", ref=evidence["ref"])
-            return {"source": evidence, "has_more": offset + len(excerpt) < len(text)}
+            return {"source": evidence, "opened_ref": ref, "has_more": offset + len(excerpt) < len(text)}
         except (ValueError, OSError) as exc:
             if isinstance(exc, RunStop):
                 raise
             return run.problem("read_web_source", exc)
+
+    @tool
+    async def read_web_source(
+        ref: Reference | WebLead,
+        offset: Annotated[int, Field(ge=0, le=120000)] = 0,
+        alternatives: Annotated[list[WebLead], Field(max_length=2)] | None = None,
+    ) -> dict:
+        """Open an observed web ref and return a numeric citation. Supply up to two relevant W refs in alternatives to try if the first page is blocked or slow. The first readable page wins."""
+        begin("read_web_source")
+        primary = run.web_leads.get(ref) if isinstance(ref, str) else run.store.source(run.chat, ref)
+        cutoff = narrow_cutoff(run.cutoff, primary.get("cutoff") if primary else None)
+        attempts = []
+        for choice in dict.fromkeys([ref, *(alternatives or [])]):
+            result = await read_publisher_excerpt(choice, offset if choice == ref else 0, cutoff)
+            if "source" in result or result["status"] == "web_budget":
+                return result
+            attempts.append({"ref": choice, **result})
+        return {"status": "no_readable_source", "attempts": attempts,
+                "hint": "Try a different publisher if budget remains. Otherwise submit the findings you can cite and a gap for the rest."}
 
     @tool
     async def verify_claim(claim: Claim, refs: References) -> dict:

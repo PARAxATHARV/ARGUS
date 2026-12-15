@@ -10,7 +10,7 @@ from time import monotonic
 from typing import Annotated, Literal
 
 from langchain.agents.middleware import after_model, wrap_model_call
-from langchain_core.messages import AIMessage, AIMessageChunk, RemoveMessage, SystemMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, RemoveMessage, SystemMessage
 from langchain_core.tools import tool
 from langsmith import tracing_context
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -172,6 +172,7 @@ class ConversationRun(BoundedRun):
     web_cache: dict = field(default_factory=dict)
     web_leads: dict[str, dict] = field(default_factory=dict)
     page_cache: dict = field(default_factory=dict)
+    page_failures: dict[str, dict] = field(default_factory=dict)
     memory: str = ""
     completion_reason = "research_submitted"
 
@@ -278,6 +279,23 @@ def review_web_decision(run):
     return (review_reply, check_reply)
 
 
+def finish_web_research(run):
+    @wrap_model_call
+    async def use_last_call_to_submit(request, handler):
+        if run.web_calls and (run.model_calls == run.limits.model_calls
+                              or run.tool_calls == run.limits.tool_calls - 1):
+            final_tool = [tool for tool in request.tools if getattr(tool, "name", None) == "submit_research"]
+            run.record("web_finalization_turn")
+            return await handler(request.override(tools=final_tool, messages=[
+                *request.messages,
+                HumanMessage(content="This is the last action. Call submit_research with cited findings and any "
+                                    "gaps. If you have no eligible evidence, give an empty items list and a gap."),
+            ]))
+        return await handler(request)
+
+    return use_last_call_to_submit
+
+
 async def chat_turn(store, chat, user_row, options, *, db=DATABASE, model_cache=MODEL_CACHE, provider=None,
                     model=None, limits=None, on_activity=None, on_text=None):
     """Return one safe display payload. The caller persists it atomically."""
@@ -316,6 +334,8 @@ async def chat_turn(store, chat, user_row, options, *, db=DATABASE, model_cache=
         policy += " Use verify_claim when evidence is ambiguous or the claim is consequential, then revise or qualify if needed."
     if web_available and isinstance(provider, BraveSearch):
         policy += (" Brave returns temporary W leads. Open a relevant lead with read_web_source before searching again. "
+                   "When two or more leads are relevant, pass up to two backup W refs from other hosts in alternatives "
+                   "to recover from a slow or blocked page. "
                    "Use the numeric ref returned by the publisher read for citation. Keep lead titles and IDs out of the reply and recap.")
     if run.has_history:
         policy += " Resolve pronouns from prior relevant turns. Reopen search results if the prior answer had no evidence."
@@ -325,7 +345,8 @@ async def chat_turn(store, chat, user_row, options, *, db=DATABASE, model_cache=
     agent = build_bounded_agent(model, run, build_tools(run), policy=policy,
                                 submission_message=FIX_SUBMISSION, requires_submission=lambda: run.research_attempted,
                                 allow_todos=False, context_payload_chars=10500, on_activity=on_activity,
-                                extra_middleware=review_web_decision(run) if web_available else ())
+                                extra_middleware=(*review_web_decision(run), finish_web_research(run))
+                                if web_available else ())
     reply = None
     reason = "completed"
     try:
@@ -371,9 +392,11 @@ async def chat_turn(store, chat, user_row, options, *, db=DATABASE, model_cache=
             "tool_budget": "The turn reached its tool limit before finishing. Try narrowing the request.",
             "runtime_error": "The local model or a required capability could not finish. Check Ollama and regenerate.",
             "interrupted": "The turn was interrupted. You can regenerate it.",
-            "no_research_submission": "I couldn't finish a cited answer for this turn. You can inspect the sources gathered and try again.",
+            "no_research_submission": "I couldn't finish a cited answer for this turn.",
         }.get(reason, "The model returned no displayable response. Please regenerate this reply.")
         payload = {"kind": "incomplete", "sources": {ref: store.source(chat, ref) for ref in sorted(run.seen_sources)}}
+        if payload["sources"]:
+            text += " You can inspect the sources gathered below."
     if not payload.get("title") and not run.has_history:
         payload["title"] = " ".join(user_row["text"].split())[:65] or "Document analysis"
     web_status = None
@@ -382,7 +405,8 @@ async def chat_turn(store, chat, user_row, options, *, db=DATABASE, model_cache=
     elif run.web_calls and not any(e["event"] == "web_source_read" or
                                    (e["event"] == "web_results" and e["references"]) for e in run.events):
         if run.web_leads:
-            web_status = "Search returned leads, but no eligible publisher page was read."
+            web_status = ("Brave found results. The publisher pages timed out or were unavailable." if run.page_failures
+                          else "Search returned leads, but no eligible publisher page was read.")
         else:
             web_status = next((e["reason"] for e in reversed(run.events)
                                if e["event"] == "capability_error" and e.get("tool") == "search_web" and e.get("reason")),

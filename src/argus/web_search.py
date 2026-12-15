@@ -19,6 +19,7 @@ from bs4 import BeautifulSoup
 from argus.conversation_store import utc_now
 
 MAX_RESPONSE = 1_500_000
+PAGE_IDLE_TIMEOUT = 3.0
 
 
 class WebError(ValueError):
@@ -55,10 +56,10 @@ def global_ip(ip):
 
 
 def resolve_public(host, port):
-    addresses = sorted({item[4][0] for item in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)})
+    addresses = tuple(dict.fromkeys(item[4][0] for item in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)))
     if not addresses or any(not global_ip(ipaddress.ip_address(value)) for value in addresses):
         raise WebError("Source must resolve only to public addresses")
-    return sorted(addresses, key=lambda value: ":" in value)[0]
+    return addresses
 
 
 def limited_read(response, deadline):
@@ -98,34 +99,63 @@ def provider_request(request):
     return payload["results"]
 
 
+def request_public_page(parts, deadline):
+    host = parts.hostname
+    tls = parts.scheme == "https"
+    port = 443 if tls else 80
+    addresses = resolve_public(host, port)
+    target = parts.path + ("?" + parts.query if parts.query else "")
+    context = ssl.create_default_context() if tls else None
+    error = None
+    primary = addresses[0]
+    alternate = next((ip for ip in addresses[1:] if (":" in ip) != (":" in primary)), None)
+    if alternate is None and len(addresses) > 1:
+        alternate = addresses[1]
+    attempts = (primary, alternate) if alternate else (primary,)
+    for ip in attempts:
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            break
+        timeout = min(PAGE_IDLE_TIMEOUT, remaining)
+        # Pin the connection to the validated address. The original host still
+        # supplies the HTTP Host header and the hostname for TLS validation.
+        connection = (http.client.HTTPSConnection(host, port, timeout=timeout, context=context)
+                      if tls else http.client.HTTPConnection(host, port, timeout=timeout))
+        try:
+            connection.sock = socket.create_connection((ip, port), timeout)
+            if context is not None:
+                connection.sock = context.wrap_socket(connection.sock, server_hostname=host)
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Publisher request exceeded its deadline")
+            connection.sock.settimeout(min(PAGE_IDLE_TIMEOUT, remaining))
+            connection.request("GET", target, headers={"User-Agent": "ARGUSResearch/1.0",
+                               "Accept": "text/html,text/plain", "Accept-Encoding": "identity",
+                               "Connection": "close"})
+            return connection, connection.getresponse()
+        except (OSError, http.client.HTTPException) as exc:
+            connection.close()
+            error = exc
+    if isinstance(error, TimeoutError) or monotonic() >= deadline:
+        raise WebError("Publisher page timed out") from error
+    raise WebError("Publisher page could not be reached") from error
+
+
 def read_public_page(url):
-    deadline = monotonic() + 10
+    deadline = monotonic() + 9
     for _ in range(4):
         url = public_url(url)
         parts = urlsplit(url)
-        host = parts.hostname
-        tls = parts.scheme == "https"
-        port = 443 if tls else 80
         if deadline <= monotonic():
             raise WebError("Web page request timed out")
         try:
-            ip = resolve_public(host, port)
-            # Connect to the checked address, keeping the hostname for Host and TLS validation.
-            connection = (http.client.HTTPSConnection(host, port, context=ssl.create_default_context())
-                          if tls else http.client.HTTPConnection(host, port))
+            connection, response = request_public_page(parts, deadline)
             try:
-                connection.timeout = max(.1, deadline - monotonic())
-                connection.sock = socket.create_connection((ip, port), connection.timeout)
-                if tls:
-                    connection.sock = connection._context.wrap_socket(connection.sock, server_hostname=host)
-                target = parts.path + ("?" + parts.query if parts.query else "")
-                connection.request("GET", target, headers={"User-Agent": "ARGUSResearch/1.0",
-                                   "Accept": "text/html,text/plain", "Accept-Encoding": "identity"})
-                with connection.getresponse() as response:
+                with response:
                     if response.status in {301, 302, 303, 307, 308}:
                         location = response.getheader("Location")
                         target = public_url(urljoin(url, location)) if location else ""
-                        if not target or (tls and not target.startswith("https://")):
+                        if not target or (parts.scheme == "https" and not target.startswith("https://")):
                             raise WebError("The page redirected to an ineligible location")
                         url = target
                         continue
@@ -140,8 +170,10 @@ def read_public_page(url):
                     encoding = response.headers.get_content_charset() or "utf-8"
             finally:
                 connection.close()
+        except TimeoutError as exc:
+            raise WebError("Publisher page timed out") from exc
         except (OSError, http.client.HTTPException, LookupError) as exc:
-            raise WebError("Public page is unreachable or timed out") from exc
+            raise WebError("Publisher page could not be reached") from exc
         return url, raw.decode(encoding if encoding.lower() in {"utf-8", "utf8", "ascii", "iso-8859-1", "windows-1252"} else "utf-8", "replace"), content_type
     raise WebError("Public page exceeded the redirect limit")
 
@@ -187,7 +219,7 @@ class BraveSearch:
             raise WebError("Shorten the Brave search to at most 600 characters and 75 words")
         # Brave's page age can reflect an edit. Enforce the publication cutoff
         # using metadata from the publisher page when the lead is opened.
-        params = urlencode({"q": query, "count": limit, "result_filter": "web",
+        params = urlencode({"q": query, "count": min(limit * 2, 8), "result_filter": "web",
                             "text_decorations": "false"})
         request = Request(f"https://api.search.brave.com/res/v1/web/search?{params}",
                           headers={"Accept": "application/json", "X-Subscription-Token": self.key})
@@ -259,17 +291,30 @@ def search_results(provider, query, limit, cutoff):
         title = str(entry.get("title") or urlsplit(url).hostname)[:240]
         if discovery_only:
             sources.setdefault(url, {"source_url": url, "title": title})
-        else:
-            day = publication_date(entry.get("published_date") or entry.get("publishedDate"))
-            if cutoff and (not day or day > cutoff.isoformat()):
-                continue
-            excerpt = str(entry.get("content") or "").strip()[:900]
-            if excerpt:
-                sources.setdefault(url, web_evidence(url, title, None, day, retrieved,
-                                                     excerpt, kind="search excerpt"))
+            continue
+        day = publication_date(entry.get("published_date") or entry.get("publishedDate"))
+        if cutoff and (not day or day > cutoff.isoformat()):
+            continue
+        excerpt = str(entry.get("content") or "").strip()[:900]
+        if excerpt:
+            sources.setdefault(url, web_evidence(url, title, None, day, retrieved,
+                                                 excerpt, kind="search excerpt"))
         if len(sources) >= limit:
             break
-    return list(sources.values())
+    if not discovery_only:
+        return list(sources.values())
+
+    # Keep Brave's order within each group. Offer different publishers first
+    # so a slow server does not account for every lead the agent can choose.
+    by_host = {}
+    alternates = []
+    for source in sources.values():
+        host = urlsplit(source["source_url"]).hostname
+        if host in by_host:
+            alternates.append(source)
+        else:
+            by_host[host] = source
+    return [*by_host.values(), *alternates][:limit]
 
 
 def web_evidence(url, title, publisher, day, retrieved, text, *, kind):

@@ -170,6 +170,10 @@ def activity(data):
                 st.caption(f"{', '.join(event['methods'])} · {event['returned']} passages")
             elif event["event"] == "web_leads_found":
                 st.caption(f"{event['returned']} search leads")
+            elif event["event"] == "web_source_read":
+                st.caption(f"Publisher page read · Evidence [{event['ref']}]")
+            elif event["event"] == "web_finalization_turn":
+                st.caption("Finishing with the available evidence and gaps.")
             elif event["event"] == "claim_check":
                 st.caption(f"Evidence [{event['ref']}] · {event['label']}")
             elif event["event"] in {"capability_error", "web_unavailable", "tool_error", "runtime_error"}:

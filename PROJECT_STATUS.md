@@ -6,6 +6,8 @@ The chat can use Brave Web Search when `ARGUS_WEB_PROVIDER=brave` and `BRAVE_SEA
 
 With a configured provider, Auto now offers web search by default and exposes the session switch beside the composer. The chief can reconsider a tool-free draft within the same call budget. Local Qwen used both web tools to answer a current weather prompt and a follow-up based on the previous subject, using simulated search and publisher responses. It answered a greeting with zero web requests. The regression suite passed 139 tests.
 
+In the student's reported follow-up, Brave returned four leads and three publisher reads timed out. The turn used its remaining calls without submitting a cited response. ARGUS now prioritizes diverse publisher hosts in the lead list, lets Qwen nominate alternates and uses the last available action to request findings and gaps. The regression suite passed 143 tests. Local Qwen also produced a cited reply using simulated Brave discovery and a live BMW publisher page.
+
 ## Conversational application · 15 December 2026
 
 Streamlit now opens into a persistent chat backed by one local Qwen3.5 4B Deep Agent. The chief can reply directly, select contextual local retrieval and graph tools, inspect chat attachments, browse through an enabled Tavily or SearXNG provider and check claims with independent DeBERTa. Sources, canonical anchors, cutoffs and tool activity are visible in chat. The previous research pages and benchmark paths remain available.

@@ -1,13 +1,16 @@
 import json
 from datetime import date
-from unittest.mock import patch
+from time import monotonic
+from unittest.mock import Mock, call as mock_call, patch
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from langchain_core.messages import AIMessage
 
 from argus.chat_agent import ChatOptions
-from argus.web_search import BraveSearch, WebError, configured_provider, public_url, resolve_public, search_results
+from argus.agent import Limits
+from argus.web_search import (BraveSearch, WebError, configured_provider, public_url, read_public_page,
+                              request_public_page, resolve_public, search_results)
 from test_chat import ScriptedModel, call, run_turn
 from test_enhanced_search import population
 
@@ -55,7 +58,7 @@ def test_brave_request_and_discovery_results():
     sent = request.call_args.args[0]
     parts = urlsplit(sent.full_url)
     assert (parts.scheme, parts.netloc, parts.path) == ("https", "api.search.brave.com", "/res/v1/web/search")
-    assert parse_qs(parts.query) == {"q": ["graphite & battery"], "count": ["3"], "result_filter": ["web"],
+    assert parse_qs(parts.query) == {"q": ["graphite & battery"], "count": ["6"], "result_filter": ["web"],
                                     "text_decorations": ["false"]}
     assert sent.get_header("X-subscription-token") == "fake-key"
     assert results == [{"source_url": "https://example.com/report", "title": "Discovery title"}]
@@ -110,6 +113,73 @@ def test_resolver_rejects_mixed_public_and_local_answers():
     with patch("argus.web_search.socket.getaddrinfo", return_value=records):
         with pytest.raises(WebError, match="public"):
             resolve_public("example.com", 443)
+
+
+def test_publisher_request_retries_another_validated_address_with_same_tls_host():
+    first, second = Mock(), Mock()
+    first.getresponse.side_effect = TimeoutError
+    with (patch("argus.web_search.resolve_public", return_value=("93.184.215.14", "2606:4700::1111")),
+          patch("argus.web_search.socket.create_connection", side_effect=[Mock(), Mock()]) as dial,
+          patch("argus.web_search.ssl.create_default_context") as context,
+          patch("argus.web_search.http.client.HTTPSConnection", side_effect=[first, second])):
+        connection, response = request_public_page(urlsplit("https://example.com/report"), monotonic() + 9)
+
+    assert connection is second and response is second.getresponse.return_value
+    assert [entry.args[0] for entry in dial.call_args_list] == [("93.184.215.14", 443), ("2606:4700::1111", 443)]
+    assert all(0 < entry.args[1] <= 3 for entry in dial.call_args_list)
+    assert [entry.kwargs["server_hostname"] for entry in context.return_value.wrap_socket.call_args_list] == [
+        "example.com", "example.com"]
+    first.close.assert_called_once()
+
+
+def test_publisher_redirect_rejects_private_addresses_before_request():
+    connection, response = Mock(), Mock()
+    response.__enter__ = Mock(return_value=response)
+    response.__exit__ = Mock(return_value=False)
+    response.status = 302
+    response.getheader.return_value = "https://127.0.0.1/report"
+    with patch("argus.web_search.request_public_page", return_value=(connection, response)) as request:
+        with pytest.raises(WebError, match="public"):
+            read_public_page("https://example.com/report")
+    request.assert_called_once()
+    connection.close.assert_called_once()
+
+
+def test_brave_prioritizes_other_hosts_and_opens_a_working_backup(tmp_path):
+    results = [{"url": "https://slow.example.com/one", "title": "First lead"},
+               {"url": "https://slow.example.com/two", "title": "Same publisher"},
+               {"url": "https://publisher.example.com/report", "title": "Working publisher"}]
+    answers = [call("search_web", {"query": "graphite", "limit": 2}),
+               call("read_web_source", {"ref": "W1", "alternatives": ["W2"]}, 2),
+               call("read_web_source", {"ref": "W1"}, 3),
+               call("submit_research", {"items": [{"text": "The release discusses graphite.", "refs": [1]}],
+                                        "gaps": []}, 4)]
+    document = ("https://publisher.example.com/report",
+                "<title>Publisher title</title><article>The release discusses graphite.</article>", "text/html")
+    with (patch("argus.web_search.provider_json", return_value={"type": "search", "web": {"results": results}}),
+          patch("argus.agent_tools.read_public_page", side_effect=[WebError("Publisher page timed out"), document]) as read):
+        _, _, _, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers), ChatOptions(web=True),
+                                          provider=BraveSearch("fake-key"))
+    assert text == "The release discusses graphite. [1]"
+    assert data["sources"][1]["source_url"] == document[0]
+    assert data["web_status"] is None
+    assert read.call_args_list == [mock_call("https://slow.example.com/one"),
+                                   mock_call("https://publisher.example.com/report")]
+
+
+def test_failed_publisher_research_uses_final_call_to_submit_gap(tmp_path):
+    results = [{"url": "https://slow.example.com/one", "title": "Unopened lead"}]
+    answers = [call("search_web", {"query": "graphite"}), call("read_web_source", {"ref": "W1"}, 2),
+               call("submit_research", {"items": [], "gaps": ["The publisher was unavailable."]}, 3)]
+    with (patch("argus.web_search.provider_json", return_value={"type": "search", "web": {"results": results}}),
+          patch("argus.agent_tools.read_public_page", side_effect=WebError("Publisher page timed out"))):
+        _, _, _, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers), ChatOptions(web=True),
+                                        provider=BraveSearch("fake-key"), limits=Limits(3, 5, 10))
+    assert data["sources"] == {}
+    assert data["reason"] == "research_submitted"
+    assert "publisher" in data["web_status"] and "timed out" in data["web_status"]
+    assert "unavailable" in text
+    assert any(e["event"] == "web_finalization_turn" for e in data["events"])
 
 
 def test_model_can_combine_web_and_local_and_read_exact_web_page(tmp_path):
