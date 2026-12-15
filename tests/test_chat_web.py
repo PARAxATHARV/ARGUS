@@ -4,6 +4,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from langchain_core.messages import AIMessage
 
 from argus.chat_agent import ChatOptions
 from argus.web_search import BraveSearch, WebError, configured_provider, public_url, resolve_public, search_results
@@ -141,4 +142,46 @@ def test_provider_failure_has_no_fabricated_results(tmp_path):
     _, _, _, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers), ChatOptions(web=True), provider=Broken())
     assert not data["sources"]
     assert "did not return" in text
+    assert data["web_status"] == "Web search rate limit reached"
     assert any(e["event"] == "capability_error" for e in data["events"])
+
+
+def test_auto_offers_live_web_without_making_a_request_for_a_greeting(tmp_path):
+    model = ScriptedModel(answers=[AIMessage(content="Hello there."), AIMessage(content="KEEP")])
+    with patch("argus.web_search.provider_json") as request:
+        _, _, _, (text, data) = run_turn(tmp_path, model, ChatOptions(web=True),
+                                          question="Hello", provider=BraveSearch("fixture-key"))
+    assert text == "Hello there."
+    assert data["web_access"] == "Available"
+    assert "search_web" in data["events"][0]["tools"]
+    assert sum(e["event"] == "web_decision_review" for e in data["events"]) == 1
+    request.assert_not_called()
+
+
+@pytest.mark.parametrize("mode", ["General conversation", "Local research"])
+def test_offline_modes_ignore_web_permission_even_with_provider(tmp_path, mode):
+    with patch("argus.web_search.provider_json") as request:
+        _, _, _, (_, data) = run_turn(tmp_path, ScriptedModel(answers=[AIMessage(content="Local reply.")]),
+                                       ChatOptions(mode=mode, web=True), provider=BraveSearch("fixture-key"))
+    assert data["web_access"] == "Off for this turn"
+    assert "search_web" not in data["events"][0]["tools"]
+    assert not any(e["event"] == "web_decision_review" for e in data["events"])
+    request.assert_not_called()
+
+
+def test_qwen_can_recover_web_search_from_a_tool_free_draft(tmp_path):
+    results = [{"url": "https://example.com/weather", "title": "Forecast discovery"}]
+    answers = [AIMessage(content="I do not have the live forecast."),
+               call("search_web", {"query": "Mannheim weather today"}),
+               call("read_web_source", {"ref": "W1"}, 2),
+               call("submit_research", {"items": [{"text": "The bulletin reports cloudy weather.", "refs": [1]}],
+                                        "gaps": []}, 3)]
+    page = "<title>Publisher bulletin</title><article>The bulletin reports cloudy weather.</article>"
+    with (patch("argus.web_search.provider_json", return_value={"type": "search", "web": {"results": results}}) as get,
+          patch("argus.agent_tools.read_public_page", return_value=("https://example.com/weather", page, "text/html"))):
+        _, _, _, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers), ChatOptions(web=True),
+                                          question="What's weather like today in Mannheim?", provider=BraveSearch("fixture-key"))
+    assert text == "The bulletin reports cloudy weather. [1]"
+    assert data["sources"][1]["title"] == "Publisher bulletin"
+    assert sum(e["event"] == "web_decision_review" for e in data["events"]) == 1
+    get.assert_called_once()

@@ -4,7 +4,7 @@ The intended branch is `phase2/partial-checkpoints`. The chat is the primary Str
 
 ## Conversation and evidence
 
-Use **New chat**, **Search conversations** and the recent or archived lists to manage local threads. Rename, archive, restore and delete in **Conversation settings**. Delete requires confirmation and removes the chat's own messages, sources and attachments from the local database. A saved user message without a reply can be retried after interruption. **Regenerate** replaces the latest reply and keeps the original query settings and prior corpus/graph pin when available. The response popover uses Streamlit's native copy action.
+Use **New chat**, **Search conversations** and the recent or archived lists to manage local threads. Rename, archive, restore and delete in **Conversation settings**. Delete requires confirmation and removes the chat's own messages, sources and attachments from the local database. A saved user message without a reply can be retried after interruption. **Regenerate** retries the latest question with the current research controls and preserves the prior corpus and graph pin when available. The response popover uses Streamlit's native copy action.
 
 Chat history is stored under `artifacts/conversations/chat.sqlite3`. Set `ARGUS_CHAT_DB` to an alternate local path for isolated testing. The app uses a private local file, SQLite transactions and foreign keys. A bounded recent history is passed to the agent. Older turns remain accessible through a tool. The agent can save a recap with entity names, dates, source numbers and unresolved points. Retrieved excerpts and observed offsets stay in the citation registry. They can be reopened when prior tool outputs leave the model's context. Earlier answers provide context for follow-ups. Cited research must use eligible evidence observed in the active turn.
 
@@ -31,7 +31,7 @@ Attach a text-bearing PDF, HTML or UTF-8 CSV using the composer. Up to three att
 
 Set one provider in the shell that launches the app. Keep credentials outside Git.
 
-For Brave, follow the [Terminal setup](../README.md#optional-live-web) for `ARGUS_WEB_PROVIDER=brave` and `BRAVE_SEARCH_API_KEY`. Open **Research controls** and allow external web requests. Ask a current question and look for the web search and publisher read in **Research activity**. Brave discovery results last for the current turn. Saved web citations contain excerpts obtained separately from publisher pages. Historical cutoffs use the publication date on the publisher page when available. [Brave Web Search reference](https://api-dashboard.search.brave.com/api-reference/web/search/get) · [Brave API terms](https://api-dashboard.search.brave.com/documentation/resources/terms-of-service)
+For Brave, follow the [Terminal setup](../README.md#optional-live-web) for `ARGUS_WEB_PROVIDER=brave` and `BRAVE_SEARCH_API_KEY`. When a provider is configured, **Allow web search** starts on beside the composer. The session remembers if you turn it off. Auto lets the same Qwen agent choose whether to search, including one bounded review of a tool-free draft when live web is available. The review can invoke the tool or keep the draft. General conversation and Local research keep web calls disabled. Ask a current question and look for the web search and publisher read in **Research activity**. Brave discovery results last for the current turn. Saved web citations contain excerpts obtained separately from publisher pages. Historical cutoffs use the publication date on the publisher page when available. [Brave Web Search reference](https://api-dashboard.search.brave.com/api-reference/web/search/get) · [Brave API terms](https://api-dashboard.search.brave.com/documentation/resources/terms-of-service)
 
 To enable Tavily, set `ARGUS_WEB_PROVIDER=tavily` and load `TAVILY_API_KEY` from your local secret manager. For self-hosted SearXNG with JSON output enabled, use:
 
@@ -52,7 +52,7 @@ uv run --offline --frozen --no-sync pytest -q
 uv run --offline --frozen --no-sync python scripts/chat-smoke.py \\
   --cases greeting general local company followup missing attachment verification
 uv run --offline --frozen --no-sync python scripts/chat-smoke.py \\
-  --cases current hybrid --web
+  --cases greeting weather web_followup --web
 ```
 
 The smoke program starts a separate temporary chat database and never modifies the historical corpus. Add `--show-replies` to inspect wording, evidence titles and sanitized events locally. Run the web commands after setting a provider and authorizing public queries. The application can launch without a provider. If Ollama is unreachable, use `ollama list` and restart the service. Prepare model checkpoints once with the relevant `argus prepare-` commands if optional evidence tools report missing resources. When changing a corpus snapshot, confirm the graph generation matches.

@@ -74,7 +74,7 @@ printf '\n'
 export BRAVE_SEARCH_API_KEY
 ```
 
-Launch ARGUS and enable **Research controls → Allow external web requests**. Brave finds candidate pages. ARGUS opens the publisher page before it can cite that source. The provider receives the query, so keep external search off for sensitive conversations. See [.env.example](.env.example) and the [operating guide](docs/argus-chat.md#configure-web-search) for Tavily and SearXNG setup.
+Launch ARGUS with **Auto** selected. When a provider is configured, **Allow web search** beside the composer defaults on and Qwen chooses whether the question needs it. Turn the switch off for private chats. General conversation and Local research keep web calls disabled. Brave finds candidate pages, and ARGUS opens the publisher page before citing it. See [.env.example](.env.example) and the [operating guide](docs/argus-chat.md#configure-web-search) for Tavily and SearXNG setup.
 
 ### Verify your checkout
 

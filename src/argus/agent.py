@@ -199,7 +199,7 @@ def local_model(model_name: str, seconds: float, **kwargs) -> ChatOllama:
 def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_path=None,
                         reserve_submission=False, recover_submission=None, decode_submission=None,
                         requires_submission=None, on_activity=None, allow_todos=True,
-                        context_payload_chars=None):
+                        context_payload_chars=None, extra_middleware=()):
     allowed_tools = {item.name for item in tools}
     if allow_todos:
         allowed_tools.add("write_todos")
@@ -313,7 +313,7 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
         model=model,
         tools=tools,
         system_prompt=policy,
-        middleware=[bound_model, bound_tool, request_unsubmitted_report],
+        middleware=[bound_model, bound_tool, request_unsubmitted_report, *extra_middleware],
         subagents=[],
         backend=StateBackend(),
         skills=["/skills/"] if skill_path is not None else None,

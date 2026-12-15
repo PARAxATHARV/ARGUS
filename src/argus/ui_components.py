@@ -159,9 +159,13 @@ def activity(data):
         cutoff = (data.get("settings") or {}).get("cutoff")
         if cutoff:
             st.caption(f"Publication cutoff {cutoff}")
+        if access := data.get("web_access"):
+            st.caption(f"Web search · {access}")
         for event in events:
             if event["event"] == "tool_call":
                 st.write(TOOL_LABELS.get(event["tool"], event["tool"]))
+            elif event["event"] == "web_decision_review":
+                st.caption("Qwen checked whether the turn needed web evidence.")
             elif event["event"] == "local_search":
                 st.caption(f"{', '.join(event['methods'])} · {event['returned']} passages")
             elif event["event"] == "web_leads_found":
@@ -169,7 +173,8 @@ def activity(data):
             elif event["event"] == "claim_check":
                 st.caption(f"Evidence [{event['ref']}] · {event['label']}")
             elif event["event"] in {"capability_error", "web_unavailable", "tool_error", "runtime_error"}:
-                st.caption(f"Capability limitation · {event.get('tool') or event.get('error_type', 'web provider')}")
+                detail = event.get("reason") or event.get("tool") or event.get("error_type", "web provider")
+                st.caption(f"Capability limitation · {detail}")
 
 
 def assistant_message(row, chat, *, latest):
@@ -195,7 +200,7 @@ def assistant_message(row, chat, *, latest):
         with st.popover("Copy response", icon=":material/content_copy:"):
             st.code(row["text"], language=None, wrap_lines=True)
         if latest and st.button("Regenerate", key=f"argus_regenerate_{row['id']}", icon=":material/refresh:"):
-            prepare_pending(chat, row["reply_to"], (data.get("snapshot"), data.get("graph_generation")))
+            return row["reply_to"], (data.get("snapshot"), data.get("graph_generation"))
         if latest:
             for index, followup in enumerate(data.get("followups") or []):
                 if st.button(followup, key=f"argus_followup_{row['id']}_{index}"):
@@ -203,13 +208,13 @@ def assistant_message(row, chat, *, latest):
                     st.rerun()
 
 
-def prepare_pending(chat, message, pin=None):
-    st.session_state["argus_pending"] = (chat, message, pin)
+def prepare_pending(chat, message, pin=None, *, options=None):
+    st.session_state["argus_pending"] = (chat, message, pin, options)
     st.rerun()
 
 
-def complete_pending(store, chat, row, provider, pin=None):
-    options = ChatOptions.from_saved(row["data"])
+def complete_pending(store, chat, row, provider, pin=None, options=None):
+    options = options or ChatOptions.from_saved(row["data"])
     if pin and pin[0] is not None:
         options = replace(options, snapshot=pin[0], graph_generation=pin[1])
     with st.chat_message("assistant"):
@@ -236,10 +241,38 @@ def complete_pending(store, chat, row, provider, pin=None):
     st.rerun()
 
 
+def research_controls(provider):
+    ss = st.session_state
+    with st.container(horizontal=True, vertical_alignment="center"):
+        with st.popover("Research controls", icon=":material/tune:"):
+            mode = st.selectbox("Mode", MODES, key="argus_mode")
+            verify = st.checkbox("Offer live verification", True, key="argus_verify",
+                                 disabled=mode == "General conversation")
+            day = st.date_input("Publication cutoff", value=None, key="argus_cutoff")
+        # Keep the preference separate from the widget so navigation and
+        # Streamlit's widget cleanup cannot reset a deliberate opt-out.
+        ss.setdefault("argus_web_preference", provider is not None)
+        available = provider is not None and mode not in {"General conversation", "Local research"}
+        visible_value = available and ss["argus_web_preference"]
+        if ss.get("argus_web_switch") != visible_value:
+            ss["argus_web_switch"] = visible_value
+
+        def remember_web_preference():
+            ss["argus_web_preference"] = ss["argus_web_switch"]
+
+        enabled = st.toggle("Allow web search", key="argus_web_switch", disabled=not available,
+                            on_change=remember_web_preference,
+                            help="Qwen can send a search query to the configured provider when a question needs web evidence.")
+    if not available:
+        st.caption("Web search is off in this mode." if provider is not None else "Web search needs a configured provider.")
+    return ChatOptions(mode, available and enabled, verify, day)
+
+
 def chat_workspace(store, provider):
     ss = st.session_state
     chat = ss.get("argus_active_chat")
     rows = store.messages(chat) if chat else []
+    regenerate = None
     if not rows:
         with st.container(key="argus_welcome"):
             st.markdown("# Intelligence, grounded in evidence.")
@@ -257,28 +290,19 @@ def chat_workspace(store, provider):
                         for key in row["data"].get("attachments", []):
                             st.caption("Attachment · " + by_hash.get(key, "Local document"))
                 else:
-                    assistant_message(row, chat, latest=index == len(rows) - 1)
+                    regenerate = assistant_message(row, chat, latest=index == len(rows) - 1)
     pending = ss.pop("argus_pending", None)
     if pending and pending[0] == chat:
         user_row = next((row for row in rows if row["id"] == pending[1] and row["role"] == "user"), None)
         if user_row:
-            complete_pending(store, chat, user_row, provider, pending[2])
+            complete_pending(store, chat, user_row, provider, *pending[2:])
     if rows and rows[-1]["role"] == "user":
         st.info("This message is saved and has no completed response.")
         if st.button("Retry saved message", key=f"argus_retry_{rows[-1]['id']}"):
-            prepare_pending(chat, rows[-1]["id"])
-    with st.popover("Research controls", icon=":material/tune:"):
-        mode = st.selectbox("Mode", MODES, key="argus_mode")
-        web = st.checkbox("Allow external web requests", key="argus_web_allowed",
-                          disabled=mode in {"General conversation", "Local research"})
-        st.caption("Web search sends the selected query to the configured provider.")
-        if web and not provider:
-            st.info("Set up Brave Search, Tavily or SearXNG to use live web research.")
-        verify = st.checkbox("Offer live verification", True, key="argus_verify",
-                             disabled=mode == "General conversation")
-        day = st.date_input("Publication cutoff", value=None, key="argus_cutoff")
-        st.caption("Qwen3.5 4B · Local inference")
-    options = ChatOptions(mode, web, verify, day)
+            regenerate = (rows[-1]["id"], None)
+    options = research_controls(provider)
+    if regenerate:
+        prepare_pending(chat, *regenerate, options=options)
     value = st.chat_input("Ask ARGUS or attach a document", key="argus_composer",
                           max_chars=3500, max_upload_size=32, accept_file="multiple",
                           file_type=["pdf", "html", "htm", "csv"])

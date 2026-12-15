@@ -4,6 +4,8 @@
 
 The chat can use Brave Web Search when `ARGUS_WEB_PROVIDER=brave` and `BRAVE_SEARCH_API_KEY` are exported in the launch shell. Brave results are temporary leads. The agent turns them into citations by reading eligible publisher pages through the existing public-page client. The student confirmed that the account's direct Brave API request returned results. The ARGUS regression suite passed 134 tests, and local Qwen selected web search, opened a simulated Brave lead and cited its publisher excerpt. A live authenticated app run uses the student's locally configured key. [Launch setup](README.md#optional-live-web)
 
+With a configured provider, Auto now offers web search by default and exposes the session switch beside the composer. The chief can reconsider a tool-free draft within the same call budget. Local Qwen used both web tools to answer a current weather prompt and a follow-up based on the previous subject, using simulated search and publisher responses. It answered a greeting with zero web requests. The regression suite passed 139 tests.
+
 ## Conversational application · 15 December 2026
 
 Streamlit now opens into a persistent chat backed by one local Qwen3.5 4B Deep Agent. The chief can reply directly, select contextual local retrieval and graph tools, inspect chat attachments, browse through an enabled Tavily or SearXNG provider and check claims with independent DeBERTa. Sources, canonical anchors, cutoffs and tool activity are visible in chat. The previous research pages and benchmark paths remain available.
