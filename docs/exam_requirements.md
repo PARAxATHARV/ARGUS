@@ -1,6 +1,6 @@
 # Examination requirements
 
-The course brief governs the submission. This checklist maps its sections 4–6 to the phases of the [master playbook](../BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md).
+The course brief governs the submission. This checklist maps its sections 4–6 to the phases of the [master playbook](archive/implementation-playbook.md).
 
 | Requirement | Planned evidence | Phase |
 |---|---|---|
@@ -14,6 +14,6 @@ The course brief governs the submission. This checklist maps its sections 4–6 
 | Evaluation | At least 50 distinct held-out questions, independently verified references, source evidence, metrics, comparisons, at least one ablation and failure analysis | 5 |
 | Submission | Working upload, query, evidence inspection and strategy comparison. Include source, configuration, dependencies, lawful data access, measured results, report and AI-use declaration. | 6 |
 
-Phase 0 evidence comes from fictional fixtures. See [project status](../PROJECT_STATUS.md) for measured runtime checks.
+Phase 0 evidence comes from fictional fixtures. See [project status](status.md) for measured runtime checks.
 
 Development evidence for requirement G (exact versus approximate index): [ANN comparison](phase3-ann.md) and [decision](decisions/004-exact-search-default.md). Student execution is recorded; isolated memory, controlled cold timing, full frozen evaluation, other resource dimensions and reproducible committed lock are pending. This does not mark requirement G complete.

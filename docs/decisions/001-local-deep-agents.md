@@ -1,6 +1,6 @@
 # 001. Local Deep Agents orchestration
 
-**Status:** Selected for Phase 0 by the user's decision to adopt the master playbook. See [project status](../../PROJECT_STATUS.md) for measured results.
+**Status:** Selected for Phase 0 by the user's decision to adopt the master playbook. See [project status](../status.md) for measured results.
 
 **Context.** The previous decision record chose a bounded Python controller. The restored master playbook specifies a chief investigation agent using LangChain Deep Agents, an offline Ollama model, typed evidence tools, and trusted publication.
 

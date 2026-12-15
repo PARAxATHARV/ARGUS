@@ -69,7 +69,7 @@ The smoke program starts a separate temporary chat database and never modifies t
 
 Chat findings remain provisional. DeBERTa estimates whether the text supports the claim. Check the original sources for publication dates, entity roles, actual versus planned events and conflicting evidence. Document climate assessment uses the trained paragraph classifier. Its document-level accuracy remains unmeasured.
 
-Historical evaluation records are unchanged. The ten-case development baseline contains nine accepted drafts and one runtime error. Draft acceptance measures execution. Independent BMW fact-release validation and the examiner's held-out evaluation remain open. See [project status](../PROJECT_STATUS.md).
+Historical evaluation records are unchanged. The ten-case development baseline contains nine accepted drafts and one runtime error. Draft acceptance measures execution. Independent BMW fact-release validation and the examiner's held-out evaluation remain open. See [project status](status.md).
 
 ## Observed acceptance checks
 
