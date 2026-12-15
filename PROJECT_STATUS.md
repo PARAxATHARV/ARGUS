@@ -292,3 +292,5 @@ All four uploaded review artifacts checked: packet/bank fingerprints, 10 case/de
 ## Streamlit delivery focus
 
 Student requested stopping further fine-tuning and launching the application. Frozen development baseline on c4d3655: 9 accepted drafts, 1 runtime error, 10 cases; measured summary in `results/phase2/fresh-baseline-summary.json`. Preserve original frozen results, no selective rerun or accuracy claim. Student-attested review finalized; private examiner gold, checked comparison and semantic grading incomplete. Added integrated six-page Streamlit workspace, upload helpers and three regression tests; Mac launch and end-to-end UI validation pending. Existing model checkpoints and graph generation 6 retained. No claim all examination requirements are complete.
+
+Student screenshot confirms Streamlit startup, snapshot 41 and graph generation 6. Investigation submission encountered StreamlitWidgetAlreadyInstantiatedError because the form key and result state key overlapped. Fixed by separating form_investigation and result_investigation, plus static regression check. No change to model, retrieval or corpus; successful submission retest pending.

@@ -56,13 +56,13 @@ def download(label, value, filename):
 if page == "Investigate":
     st.header("Evidence-grounded investigation")
     st.caption("Adaptive BM25, dense retrieval and matching graph; claims are provisional, not verified BMW facts.")
-    with st.form("investigation"):
+    with st.form("form_investigation"):
         question = st.text_area("Question", max_chars=1200,
                                 placeholder="What lithium products did Livent agree to supply BMW?")
         checked = st.checkbox("Live checked investigation", value=True)
         submitted = st.form_submit_button("Investigate", type="primary")
     if submitted:
-        st.session_state.pop("investigation", None)
+        st.session_state.pop("result_investigation", None)
         st.session_state.pop("claim_checks", None)
         try:
             with st.spinner("Running the bounded local investigator…"):
@@ -72,10 +72,10 @@ if page == "Investigate":
                                                  use_graph=graph is not None, retrieval_mode="adaptive"))
                 result["elapsed_seconds"] = perf_counter() - started
                 write_trace(result, TRACE_DIR)
-                st.session_state["investigation"] = result
+                st.session_state["result_investigation"] = result
         except Exception as exc:
             st.error(f"Investigation failed ({type(exc).__name__}): {exc}")
-    if result := st.session_state.get("investigation"):
+    if result := st.session_state.get("result_investigation"):
         st.subheader(result["question"])
         st.caption(f"Snapshot {result['snapshot']} · Graph {result.get('graph_generation')} · "
                    f"Cutoff {result.get('as_of') or 'none'} · {result['model']}")
