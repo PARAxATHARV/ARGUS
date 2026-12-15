@@ -4,7 +4,9 @@ from pathlib import Path
 
 
 def test_workspace_form_keys_do_not_overlap_result_state():
-    source = ast.parse((Path(__file__).resolve().parents[1] / "src/argus/app.py").read_text())
+    root = Path(__file__).resolve().parents[1] / "src/argus"
+    source = ast.Module(body=[node for name in ("app.py", "research_ui.py", "ui_components.py")
+                              for node in ast.parse((root / name).read_text()).body], type_ignores=[])
     forms, state = set(), set()
     for node in ast.walk(source):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):

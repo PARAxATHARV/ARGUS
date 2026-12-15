@@ -83,20 +83,18 @@ def conversation_sidebar(store, provider):
         ss.pop("argus_active_chat", None)
         key = None
     needle = st.sidebar.text_input("Search conversations", placeholder="Search past conversations", key="argus_find")
-    with st.sidebar.expander("Recent conversations", expanded=True):
-        records = store.list(needle)
-        for row in records:
-            if st.button(row["title"], key=f"argus_open_{row['id']}", width="stretch",
-                         type="primary" if row["id"] == key else "secondary"):
-                ss["argus_active_chat"] = row["id"]
-                ss["argus_page"] = "Chat"
-        if needle and not records:
-            st.caption("No matching conversations.")
-    with st.sidebar.expander("Archived conversations"):
-        for row in store.list(needle, archived=True):
-            if st.button(row["title"], key=f"argus_archive_open_{row['id']}", width="stretch"):
-                ss["argus_active_chat"] = row["id"]
-                ss["argus_page"] = "Chat"
+    for archived in (False, True):
+        label = "Archived conversations" if archived else "Recent conversations"
+        prefix = "argus_archive_open_" if archived else "argus_open_"
+        with st.sidebar.expander(label, expanded=not archived):
+            records = store.list(needle, archived=archived)
+            for row in records:
+                if st.button(row["title"], key=prefix + row["id"], width="stretch",
+                             type="primary" if not archived and row["id"] == key else "secondary"):
+                    ss["argus_active_chat"] = row["id"]
+                    ss["argus_page"] = "Chat"
+            if not archived and needle and not records:
+                st.caption("No matching conversations.")
     key = ss.get("argus_active_chat")
     active = store.get(key) if key else None
     if active:

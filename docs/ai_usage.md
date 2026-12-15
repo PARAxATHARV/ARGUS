@@ -6,7 +6,7 @@ At the student’s request, Codex inspected the pushed Git history and exam brie
 
 ## 12 December 2026
 
-The student supplied the original BMW ARGUS master implementation playbook and requested that the repository follow it exactly. Codex restored it as the design source, reviewed the dependency APIs, drafted the Phase 0 runtime, fictional fixtures, skill definition, tests, and setup and decision records. Codex ran environment and validation commands on the workspace host. Measured results and open limitations are listed in [project status](../PROJECT_STATUS.md).
+The student supplied the original BMW ARGUS master implementation playbook and requested that the repository follow it exactly. Codex restored it as the design source, reviewed the dependency APIs, drafted the Phase 0 runtime, fictional fixtures, skill definition, tests, and setup and decision records. Codex ran environment and validation commands on the workspace host. Measured results and open limitations are listed in [project status](status.md).
 
 The fictional fixture records are AI-assisted development examples. They do not form part of the BMW dataset or independently verified exam evaluation. Student review and annotation sign-off remain pending.
 
@@ -16,7 +16,7 @@ Codex researched the first BMW lithium source family, checked the original Liven
 
 ## 13 December 2026
 
-The student supplied a local terminal transcript reproducing the five-source retrieval check. After the student approved corpus expansion, Codex researched original publisher and public-sector sources, checked 25 additional HTML selections, and added the downloader and HTML exclusions. Codex ran incremental indexing and baseline development queries on a copy of the student’s local snapshot. The observed ranks, including retrieval misses, are recorded in [project status](../PROJECT_STATUS.md). These development queries and source mappings are AI-assisted and remain outside the frozen evaluation.
+The student supplied a local terminal transcript reproducing the five-source retrieval check. After the student approved corpus expansion, Codex researched original publisher and public-sector sources, checked 25 additional HTML selections, and added the downloader and HTML exclusions. Codex ran incremental indexing and baseline development queries on a copy of the student’s local snapshot. The observed ranks, including retrieval misses, are recorded in [project status](status.md). These development queries and source mappings are AI-assisted and remain outside the frozen evaluation.
 
 The student reproduced the expanded ingestion through snapshot 32. Codex implemented the read-only Phase 2 investigator, the draft and citation gate, the two fixed retrieval baselines and the Streamlit source inspector. Codex ran local development probes, including a separate corpus with required source evidence removed, and inspected the submitted drafts against their excerpts. These runs are development probes. They do not constitute an independent verification or frozen exam evaluation.
 
@@ -133,3 +133,5 @@ Codex reproduced the configured-but-unavailable web behavior in the chat control
 Codex inspected the reported follow-up's saved activity, reproduced publisher timeouts and tested alternate publisher reads and final submission within the existing call budget. The regression tests used fixtures. A separate local Qwen check used simulated Brave discovery and read the actual BMW publisher article. The authenticated Brave result was observed in the student's saved turn.
 
 Codex made DeBERTa checks automatic for the final claims and retained one bounded revision opportunity for Qwen. It reviewed the runtime, citation store, UI and evaluation entry points, removed unused code flagged by the repository-wide static check, and tested the locked environment. The paired development runs used the existing reviewed local questions and published evidence. A failed abstention in the first comparison informed a tighter submission prompt. The runs produced no new training labels and do not establish BMW holdout accuracy.
+
+Repository maintenance: ChatGPT extracted the research pages into named UI functions, consolidated conversation navigation, reused the cached verifier, relocated root planning records and added setup and architecture documentation. Historical research and model settings remain unchanged. No local test run was possible in the connector environment.

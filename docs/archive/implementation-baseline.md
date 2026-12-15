@@ -1,6 +1,6 @@
 # ARGUS implementation baseline
 
-> Historical design record. The [master implementation playbook](../BMW_ARGUS_MASTER_IMPLEMENTATION_PLAYBOOK.md) and [Deep Agents decision](decisions/001-local-deep-agents.md) govern the current implementation.
+> Historical design record. The [master implementation playbook](implementation-playbook.md) and [Deep Agents decision](../decisions/001-local-deep-agents.md) govern the current implementation.
 
 This records the previously proposed bounded Python implementation, dated 12 December 2026.
 
