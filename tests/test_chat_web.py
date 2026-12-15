@@ -78,16 +78,23 @@ def test_brave_requires_publisher_read_and_persists_only_publisher_evidence(tmp_
                call("read_web_source", {"ref": "W1"}, 3), call("submit_research", submit, 4)]
     page = ('<title>Publisher title</title><meta property="article:published_time" content="2024-06-01">'
             '<article>The release discusses graphite.</article>')
+    class Judge:
+        def predict_pairs(self, pairs):
+            return ["entailment" if claim in excerpt else "neutral" for excerpt, claim in pairs]
+
     with (patch("argus.web_search.provider_json", return_value={"type": "search", "web": {"results": results}}),
+          patch("argus.agent_tools.model_resource", return_value=Judge()),
           patch("argus.agent_tools.read_public_page",
                 return_value=("https://example.com/report", page, "text/html")) as read):
         store, chat, user, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers),
-                                                   ChatOptions(web=True, cutoff=cutoff), provider=BraveSearch("fake-key"))
+                                                  ChatOptions(web=True, cutoff=cutoff), provider=BraveSearch("fake-key"),
+                                                  automatic_verification=True)
     read.assert_called_once_with("https://example.com/report")
     assert data["kind"] == "research"
     assert bool(data["sources"]) == expects_citation
     if expects_citation:
         assert data["sources"][1]["publication_date"] == "2024-06-01"
+        assert data["items"][0]["checks"] == {1: "entailment"}
         assert data["web_status"] is None
     else:
         assert "no eligible publisher page" in data["web_status"]

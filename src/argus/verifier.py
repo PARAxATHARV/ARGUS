@@ -35,14 +35,38 @@ class DebertaNLI:
         self.max_tokens = min(self.tokenizer.model_max_length, self.model.config.max_position_embeddings)
 
     def predict(self, premise: str, hypothesis: str) -> str | None:
+        return self.predict_pairs([(premise, hypothesis)])[0]
+
+    def predict_pairs(self, pairs):
         import torch
 
-        inputs = self.tokenizer(premise, hypothesis, truncation=False, return_tensors="pt", verbose=False)
-        if inputs["input_ids"].shape[-1] > self.max_tokens:
-            return None
+        pairs = tuple(pairs)
+        if not pairs:
+            return []
+        premises, claims = zip(*pairs)
+        encoded = self.tokenizer(premises, claims, truncation=False, verbose=False)
+        valid = [i for i, ids in enumerate(encoded["input_ids"]) if len(ids) <= self.max_tokens]
+        labels = [None] * len(premises)
         with torch.inference_mode():
-            label = self.model(**inputs).logits.argmax(dim=-1).item()
-        return LABELS[label]
+            for start in range(0, len(valid), 8):
+                batch = valid[start:start + 8]
+                inputs = self.tokenizer.pad({k: [v[i] for i in batch] for k, v in encoded.items()},
+                                            padding=True, return_tensors="pt")
+                predictions = self.model(**inputs).logits.argmax(dim=-1).tolist()
+                for i, label in zip(batch, predictions, strict=True):
+                    labels[i] = LABELS[label]
+        return labels
+
+
+def claim_status(item):
+    labels = set(item.get("checks", {}).values())
+    if item.get("joint_check"):
+        labels.add(item["joint_check"])
+    if {"entailment", "contradiction"} <= labels:
+        return "mixed"
+    return next((label for label in ("contradiction", "entailment", "timed_out", "unavailable",
+                                     "input_too_long", "unassessed", "disabled", "neutral") if label in labels),
+                "unassessed")
 
 
 def read_trace(path: Path) -> dict:

@@ -10,7 +10,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from argus.claim_ledger import digest
-from argus.investigator import DraftInput, Finding, InvestigationRun, Reference, Gap
+from argus.investigator import Finding, Gap, InvestigationRun, Reference
 from argus.verifier import DebertaNLI, MODEL_ID, MODEL_REVISION, source_for
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=450)]
@@ -144,7 +144,7 @@ class CheckedRun(InvestigationRun):
         try:
             for citation in citations.values():
                 source_for(self.corpus, citation, self.snapshot, self.as_of)
-        except (ValueError, KeyError) as exc:
+        except (ValueError, KeyError):
             self.record("report_rejected", errors=["invalid provenance"])
             return {"status": "rejected", "reason": "invalid provenance"}
         entry = {"draft": draft.model_dump(), "citations": citations,

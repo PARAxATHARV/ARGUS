@@ -1,11 +1,8 @@
 import asyncio
 from copy import deepcopy
 
-import pytest
-
 from argus.claim_ledger import digest
 from argus.facet_scoring import score_case
-from argus.investigator import InvestigationRun
 from argus.report_verification import CheckedRun, CheckedDraftInput, FacetInput
 from test_claim_ledger import make_draft, Judge
 

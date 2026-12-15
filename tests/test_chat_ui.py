@@ -79,3 +79,18 @@ def test_web_opt_out_mode_and_regenerate_use_current_controls(tmp_path, monkeypa
     assert requested[-1].mode == "Local research" and not requested[-1].web
     app.selectbox(key="argus_mode").select("Auto").run()
     assert app.toggle(key="argus_web_switch").value is True
+
+
+def test_saved_claim_statuses_render_on_their_own_findings():
+    app = st_test.AppTest.from_string('''
+from argus.ui_components import research_body
+
+research_body({"id": 12}, {"sources": {"1": {}, "2": {}}, "items": [
+    {"text": "The site produced 8 tonnes.", "kind": "finding", "refs": [1], "checks": {"1": "entailment"}},
+    {"text": "The site shipped 8 tonnes.", "kind": "finding", "refs": [2], "checks": {"2": "neutral"}},
+    {"text": "The deal closed in May.", "kind": "finding", "refs": [1], "checks": {"1": "unassessed"}},
+]})
+''').run()
+    assert not app.exception
+    assert [label.value for label in app.caption] == ["Textual support", "Insufficient evidence", "Unchecked in this reply"]
+    assert "#argus-12-1" in app.markdown[0].value

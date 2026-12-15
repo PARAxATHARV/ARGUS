@@ -2,10 +2,10 @@
 import asyncio
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
-from functools import partial
 from datetime import date
-from functools import lru_cache
+from functools import lru_cache, partial
 from threading import RLock
+from time import monotonic
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -45,6 +45,47 @@ def with_models(worker):
     # Serialize local model work, including the first load.
     with NEURAL_LOCK:
         return worker()
+
+
+async def check_pairs(run, pairs, *, automatic=False):
+    """Populate the turn's cache for exact claim and source combinations."""
+    async with run.verification_lock:
+        pending = {key: (text, key[0]) for key, text in pairs.items() if key not in run.checks}
+        if not pending:
+            return True
+        if not automatic:
+            if run.verifier_pairs + len(pending) > 16:
+                return False
+            run.verifier_pairs += len(pending)
+
+        budget = min(12, run.limits.seconds - (monotonic() - run.started) - 0.1)
+        deadline = monotonic() + budget
+
+        def assess():
+            if monotonic() >= deadline:
+                raise TimeoutError
+            judge = model_resource(DebertaNLI, run.model_cache)
+            if monotonic() >= deadline:
+                raise TimeoutError
+            return judge.predict_pairs(pending.values())
+
+        try:
+            if budget <= 0:
+                raise TimeoutError
+            async with asyncio.timeout(budget):
+                labels = await background(with_models, assess)
+        except TimeoutError:
+            labels = ["timed_out"] * len(pending)
+        except Exception as exc:
+            run.record("capability_error", tool="verify_claim", error_type=type(exc).__name__)
+            labels = ["unavailable"] * len(pending)
+        run.checks.update(zip(pending, (label or "input_too_long" for label in labels), strict=True))
+        if automatic:
+            run.record("final_claim_checks", returned=len(pending), model=MODEL_ID, revision=MODEL_REVISION)
+        else:
+            for key in pending:
+                run.record("claim_check", ref=key[1], label=run.checks[key], model=MODEL_ID, revision=MODEL_REVISION)
+        return True
 
 
 def narrow_cutoff(cutoff, requested):
@@ -361,25 +402,13 @@ def build_tools(run):
         """Check atomic claim support with independent DeBERTa against exact cited excerpts. Interpret labels provisionally, compare scope and seek better evidence or revise when needed."""
         begin("verify_claim")
         try:
-            unique = list(dict.fromkeys(refs))
-            sources = [checked_source(run, ref) for ref in unique]
-            keys = [(claim, ref) for ref in unique]
-            needed = [(ref, source) for ref, source in zip(unique, sources) if (claim, ref) not in run.checks]
-            if run.verifier_pairs + len(needed) > 16:
-                return {"status": "verification_budget"}
-            run.verifier_pairs += len(needed)
-            def assess():
-                judge = model_resource(DebertaNLI, run.model_cache)
-                return [(ref, judge.predict(source["text"], claim) or "unassessed") for ref, source in needed]
-            for ref, label in await background(with_models, assess) if needed else []:
-                run.checks[claim, ref] = label
-                run.record("claim_check", ref=ref, label=label, model=MODEL_ID, revision=MODEL_REVISION)
-            return {"status": "provisional", "predictions": [{"ref": ref, "label": run.checks[key]}
-                    for ref, key in zip(unique, keys)], "note": "Check roles, periods, units and joint support yourself."}
-        except Exception as exc:
-            if isinstance(exc, RunStop):
-                raise
+            pairs = {(claim, ref): checked_source(run, ref)["text"] for ref in dict.fromkeys(refs)}
+        except ValueError as exc:
             return run.problem("verify_claim", exc)
+        if not await check_pairs(run, pairs):
+            return {"status": "verification_budget"}
+        return {"status": "provisional", "predictions": [{"ref": key[1], "label": run.checks[key]} for key in pairs],
+                "note": "Check roles, periods, units and joint support yourself."}
 
     @tool
     async def compare_evidence(first: Reference, second: Reference, proposition: Claim) -> dict:

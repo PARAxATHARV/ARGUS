@@ -8,8 +8,9 @@ from urllib.request import ProxyHandler, build_opener
 
 import streamlit as st
 
-from argus.chat_agent import MODES, ChatOptions, chat_turn
+from argus.chat_agent import MODES, ChatOptions, chat_turn, research_text
 from argus.conversation_store import DEFAULT_CHAT_DB, ConversationStore, parse_attachment
+from argus.verifier import claim_status
 from argus.web_search import BraveSearch
 
 STARTERS = (
@@ -30,7 +31,7 @@ TOOL_LABELS = {
     "extract_entities": "Extracting named entities",
     "review_history": "Reviewing prior conversation",
     "remember_context": "Saving conversation context",
-    "submit_research": "Recording a cited research response",
+    "submit_research": "Reviewing cited findings",
 }
 STOP_LABELS = {
     "research_submitted": "Research completed", "completed": "Turn completed",
@@ -38,6 +39,13 @@ STOP_LABELS = {
     "model_budget": "Model-call limit reached", "runtime_error": "Model or service unavailable",
     "interrupted": "Interrupted", "no_research_submission": "Cited answer incomplete",
     "empty_response": "No displayable response",
+}
+CHECK_LABELS = {
+    "entailment": "Textual support", "neutral": "Insufficient evidence",
+    "contradiction": "Possible contradiction", "mixed": "Mixed evidence signals",
+    "unavailable": "Verifier unavailable", "timed_out": "Check time limit reached",
+    "input_too_long": "Evidence exceeds verifier context", "disabled": "Automatic checks off",
+    "unassessed": "Unchecked in this reply",
 }
 
 
@@ -142,9 +150,30 @@ def source_cards(row_id, data):
                 url = item.get("source_url")
                 if url and urlsplit(url).scheme in {"http", "https"}:
                     st.link_button("Open source", url, icon=":material/open_in_new:")
-                checks = sorted({str(claim["checks"].get(str(number), "unassessed"))
-                                 for claim in data.get("items", []) if int(number) in claim["refs"]})
-                st.caption("NLI observation: " + ", ".join(checks) if checks else "Source excerpt")
+
+
+def research_body(row, data):
+    sources = data.get("sources", {})
+
+    def show(text):
+        # Only link numbers assigned by the evidence registry.
+        body = re.sub(r"\[(\d+)\]", lambda m: (
+            f"[[{m[1]}]](#argus-{row['id']}-{m[1]})" if m[1] in sources else m[0]), text)
+        st.markdown(safe_markdown(body))
+
+    if not data.get("items"):
+        show(row["text"])
+        return
+    for item in data["items"]:
+        show(research_text([item], []))
+        label = CHECK_LABELS[claim_status(item)]
+        checks = item.get("checks", {})
+        if len(checks) > 1:
+            details = [f"[{ref}] {CHECK_LABELS.get(value, value).lower()}" for ref, value in checks.items()]
+            label = " · ".join([label, *details])
+        st.caption(label)
+    if data.get("gaps"):
+        show(research_text([], data["gaps"]))
 
 
 def activity(data):
@@ -172,8 +201,14 @@ def activity(data):
                 st.caption(f"{event['returned']} search leads")
             elif event["event"] == "web_source_read":
                 st.caption(f"Publisher page read · Evidence [{event['ref']}]")
-            elif event["event"] == "web_finalization_turn":
+            elif event["event"] in {"web_finalization_turn", "research_finalization_turn"}:
                 st.caption("Finishing with the available evidence and gaps.")
+            elif event["event"] == "final_claim_checks":
+                st.caption(f"Checking final wording · {event['returned']} new comparisons")
+            elif event["event"] == "claim_revision_requested":
+                st.caption(f"Review requested for {event['claims']} findings")
+            elif event["event"] == "checked_draft_retained":
+                st.caption("The turn kept the last complete cited draft.")
             elif event["event"] == "claim_check":
                 st.caption(f"Evidence [{event['ref']}] · {event['label']}")
             elif event["event"] in {"capability_error", "web_unavailable", "tool_error", "runtime_error"}:
@@ -186,11 +221,7 @@ def assistant_message(row, chat, *, latest):
     with st.chat_message("assistant"):
         if data["kind"] == "research":
             st.caption("Provisional research · Inspect the cited evidence before relying on findings.")
-            sources = data.get("sources", {})
-            # Only replace numbers assigned by the evidence registry.
-            body = re.sub(r"\[(\d+)\]", lambda m: (
-                f"[[{m[1]}]](#argus-{row['id']}-{m[1]})" if m[1] in sources else m[0]), row["text"])
-            st.markdown(safe_markdown(body))
+            research_body(row, data)
             if data.get("web_status"):
                 st.caption(data["web_status"])
         elif data["kind"] == "incomplete":
@@ -250,8 +281,9 @@ def research_controls(provider):
     with st.container(horizontal=True, vertical_alignment="center"):
         with st.popover("Research controls", icon=":material/tune:"):
             mode = st.selectbox("Mode", MODES, key="argus_mode")
-            verify = st.checkbox("Offer live verification", True, key="argus_verify",
-                                 disabled=mode == "General conversation")
+            verify = st.checkbox("Check cited claims", True, key="argus_verify",
+                                 disabled=mode == "General conversation",
+                                 help="Run the local evidence verifier on the final wording of cited claims.")
             day = st.date_input("Publication cutoff", value=None, key="argus_cutoff")
         # Keep the preference separate from the widget so navigation and
         # Streamlit's widget cleanup cannot reset a deliberate opt-out.

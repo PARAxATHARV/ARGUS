@@ -53,7 +53,7 @@ BERT called 306/666 neutral or contradictory examples entailed and detected only
 ## Reproduce from a fresh checkout
 
 ```bash
-git switch phase2/partial-checkpoints
+git switch main
 git pull --ff-only
 uv sync --frozen --group training --group ui --group ann
 uv run --frozen --group training argus prepare-verifier

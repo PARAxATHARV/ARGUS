@@ -33,14 +33,15 @@ def call(name, args, index=1):
     return AIMessage(content="", tool_calls=[{"id": f"call-{index}", "name": name, "args": args}])
 
 
-def run_turn(tmp_path, model, options=None, *, question="What adds graphite?", db=None, attachments=(), **kwargs):
+def run_turn(tmp_path, model, options=None, *, question="What adds graphite?", db=None, attachments=(),
+             automatic_verification=False, **kwargs):
     store = ConversationStore(tmp_path / "chat.sqlite3")
     chat = store.create()
     options = options or ChatOptions()
     store.add_user(chat, question, options.saved(), attachments)
     row = store.messages(chat)[-1]
     result = asyncio.run(chat_turn(store, chat, row, options, db=db or tmp_path / "absent.sqlite3",
-                                   model=model, **kwargs))
+                                   model=model, automatic_verification=automatic_verification, **kwargs))
     return store, chat, row, result
 
 
@@ -84,11 +85,24 @@ def test_citation_without_observation_cannot_finish_research(tmp_path):
     assert "unchecked text" not in text
 
 
+def test_submission_budget_allows_one_correction_after_evidence(tmp_path):
+    attachment = parse_attachment("report.csv", b"material,amount\ngraphite,8\n")
+    answers = [call("inspect_attachment", {"attachment_id": attachment["hash"]}),
+               call("submit_research", {"items": [], "gaps": "Not stated."}, 2),
+               call("submit_research", {"items": [], "gaps": ["No production date is stated."]}, 3)]
+    _, _, _, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers), attachments=[attachment],
+                                    limits=Limits(3, 5, 90))
+    assert data["reason"] == "research_submitted"
+    assert "No production date is stated." in text
+    assert sum(e["event"] == "research_finalization_turn" for e in data["events"]) == 2
+    assert any(e["event"] == "tool_error" for e in data["events"])
+
+
 def test_model_can_verify_compare_and_revise(tmp_path):
     corpus, _ = population(tmp_path)
     class Judge:
-        def predict(self, premise, claim):
-            return "entailment" if "8" in premise and "8" in claim else "neutral"
+        def predict_pairs(self, pairs):
+            return ["entailment" if "8" in premise and "8" in claim else "neutral" for premise, claim in pairs]
 
     answers = [
         call("search_local", {"query": "graphite", "method": "bm25", "rerank": False, "source_format": "csv"}),
@@ -103,6 +117,64 @@ def test_model_can_verify_compare_and_revise(tmp_path):
     assert set(data["items"][0]["checks"].values()) == {"entailment", "neutral"}
     assert sum(e["event"] == "claim_check" for e in data["events"]) == 2
     assert any(e["event"] == "comparison" for e in data["events"])
+
+
+@pytest.mark.parametrize("final_label", ["entailment", "neutral"])
+def test_final_verifier_checks_joint_evidence_and_rechecks_only_revised_pairs(tmp_path, final_label):
+    corpus, _ = population(tmp_path)
+    batches = []
+
+    class Judge:
+        def predict_pairs(self, pairs):
+            batch = list(pairs)
+            batches.append(batch)
+            return ["entailment" if "\n\n" in passage else final_label if claim == "Graphite production was 8."
+                    else "neutral" for passage, claim in batch]
+
+    joint = {"text": "The two reports concern graphite.", "refs": [1, 2]}
+    answers = [call("search_local", {"query": "graphite", "method": "bm25", "rerank": False, "source_format": "csv"}),
+               call("submit_research", {"items": [joint, {"text": "Graphite production was 80.", "refs": [1]}],
+                                        "gaps": []}, 2),
+               call("submit_research", {"items": [joint, {"text": "Graphite production was 8.", "refs": [1]}],
+                                        "gaps": []}, 3)]
+    with patch("argus.agent_tools.model_resource", return_value=Judge()):
+        _, _, _, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers), db=corpus.path,
+                                        automatic_verification=True)
+    assert "production was 8." in text and "production was 80." not in text
+    assert [len(batch) for batch in batches] == [4, 1]
+    assert data["items"][0]["joint_check"] == "entailment"
+    assert data["items"][1]["checks"] == {1: final_label}
+    assert not any(e["event"] == "checked_draft_retained" for e in data["events"])
+    assert sum(e["event"] == "claim_revision_requested" for e in data["events"]) == 1
+    assert not any(e.get("tool") == "verify_claim" for e in data["events"])
+
+
+@pytest.mark.parametrize("mode,expected", [("disabled", "disabled"), ("unavailable", "unavailable"),
+                                         ("timed_out", "timed_out"), ("overlong", "input_too_long"),
+                                         ("unrevised", "neutral")])
+def test_cited_reply_survives_unavailable_or_incomplete_verification(tmp_path, mode, expected):
+    attachment = parse_attachment("report.csv", b"material,amount\ngraphite,8\n")
+    claim = {"text": "Graphite production was 8.", "refs": [1]}
+    answers = [call("inspect_attachment", {"attachment_id": attachment["hash"]}),
+               call("submit_research", {"items": [claim], "gaps": []}, 2)]
+
+    class Judge:
+        def predict_pairs(self, pairs):
+            if mode == "unavailable":
+                raise OSError("Local model missing")
+            if mode == "timed_out":
+                raise TimeoutError
+            return [None if mode == "overlong" else "neutral" for _ in pairs]
+
+    if mode == "unrevised":
+        answers.append(call("submit_research", {"items": [{**claim, "refs": [999]}], "gaps": []}, 3))
+    with patch("argus.agent_tools.model_resource", return_value=Judge()) as load:
+        _, _, _, (text, data) = run_turn(tmp_path, ScriptedModel(answers=answers), ChatOptions(verify=mode != "disabled"),
+                                        attachments=[attachment], automatic_verification=True)
+    assert text == "Graphite production was 8. [1]"
+    assert data["items"][0]["checks"] == {1: expected}
+    assert load.call_count == (mode != "disabled")
+    assert any(e["event"] == "checked_draft_retained" for e in data["events"]) == (mode == "unrevised")
 
 
 def test_attachment_is_local_and_multiturn_source_is_reopened(tmp_path):
@@ -120,7 +192,7 @@ def test_attachment_is_local_and_multiturn_source_is_reopened(tmp_path):
     user = store.messages(chat)[-1]
     model = ScriptedModel(answers=[call("read_evidence", {"ref": 1}),
         call("submit_research", {"items": [{"text": "It reports 8.", "refs": [1]}], "gaps": []}, 2)])
-    _, reply = asyncio.run(chat_turn(store, chat, user, options, model=model))
+    _, reply = asyncio.run(chat_turn(store, chat, user, options, model=model, automatic_verification=False))
     assert reply["sources"][1] == data["sources"][1]
 
 
@@ -188,3 +260,15 @@ def test_invalid_attachments_are_rejected():
         parse_attachment("unsafe.exe", b"data")
     with pytest.raises(ValueError, match="PDF header"):
         parse_attachment("invalid.pdf", b"not a pdf")
+
+
+def test_chat_eval_excludes_sources_from_unfinished_replies():
+    from argus.chat_eval import metrics
+
+    evidence = {"evidence_id": "record", "document_id": "report", "sha256": "digest", "anchor": "page:1",
+                "span_start": 50, "span_end": 100}
+    case = {"claims": [{"evidence_sets": [[evidence]]}], "answerability": "answerable"}
+    reply = {"kind": "incomplete", "sources": {1: evidence}, "seconds": 3}
+    assert metrics(case, reply)["complete_reference_sets"]["value"] == 0
+    completed = {**reply, "kind": "research", "items": [{"checks": {1: "entailment"}}]}
+    assert metrics(case, completed)["complete_reference_sets"]["value"] == 1

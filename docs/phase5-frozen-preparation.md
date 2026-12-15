@@ -37,7 +37,18 @@ uv run --offline --frozen --group training --group ui --group ann \
   --snapshot <evaluation-snapshot> --output artifacts/evaluation/review-manifest.json
 ```
 
-This command is not yet a full benchmark runner. Author/reviewer
-independence and semantic review are not authenticated by code. No
-reviewed test questions, new corpus sources or final scoring supplied
-by the assistant. Local tests and actual validation pending.
+The validator checks documented review and citation integrity. Independent review, semantic distinctness and the held-out source inventory require confirmation outside the validator.
+
+## Compare chat verification
+
+Run both arms on the same reviewed questions, snapshot, graph and Ollama model. The first arm gives Qwen the existing verification tools. The second runs the same tools with automatic final checks and one possible revision. The runner alternates arm order and uses a fresh chat for each run. It passes only the question to the model and keeps the results local.
+
+```bash
+uv run --offline --frozen python -m argus.chat_eval \
+  --reviewed artifacts/evaluation/reviewed.jsonl \
+  --db artifacts/evaluation/corpus.sqlite3 \
+  --snapshot <evaluation-snapshot> \
+  --output artifacts/evaluation/chat-verification-01.jsonl
+```
+
+Use `--development` with an approved development bank for a pilot and add `--case <id>` to select a subset. Frozen comparisons validate at least 50 cases and exclude known development questions. The output records the gold hash, model digest, citation coverage, abstentions, latency and the exact submitted findings. Gold evidence coverage measures whether the needed excerpts appear among the citations. Use the exported `scoring_input` with [the semantic facet scorer](phase5-development-facet-comparison.md) and independent grades for factual recall, unsupported claims and whether each claim's citations suffice. The NLI observations can diagnose errors but are excluded from semantic grading. Record the code commit and keep the bank and output out of Git.

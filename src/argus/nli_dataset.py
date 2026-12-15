@@ -1,6 +1,5 @@
 """Evidence-claim annotation export and split validation for domain NLI."""
 import argparse
-import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path

@@ -1,5 +1,11 @@
 # Project status
 
+## Automatic claim checks · 15 December 2026
+
+Chat now runs the pinned DeBERTa verifier on final claim wording and its exact cited excerpts. The same Qwen agent can revisit flagged findings once when budget remains. Checked results are attached to each claim, and the reply retains a cited draft if a revision cannot finish. The Workspace selector is near the top of the sidebar. `main` contains the working app and research commands. [Chat guide](docs/argus-chat.md#read-claim-checks)
+
+The regression suite passed 153 tests. Ruff and the offline lockfile check passed. A local Ollama smoke run completed greeting, local corpus, attachment and explicit verification turns on snapshot 41 and graph generation 6. The paired runner records required evidence coverage, gap-only replies and latency on an approved question bank. The first three-case development run showed the same required evidence-set coverage in both arms. The unanswerable case exposed an off-topic finding and, on replay, a malformed final submission. The prompt now asks for an explicit gap when evidence only provides background, and reserves a correction opportunity when the agent has retrieved evidence. The independent frozen BMW test bank is still pending. [Evaluation procedure](docs/phase5-frozen-preparation.md#compare-chat-verification)
+
 ## Brave Search integration · 15 December 2026
 
 The chat can use Brave Web Search when `ARGUS_WEB_PROVIDER=brave` and `BRAVE_SEARCH_API_KEY` are exported in the launch shell. Brave results are temporary leads. The agent turns them into citations by reading eligible publisher pages through the existing public-page client. The student confirmed that the account's direct Brave API request returned results. The ARGUS regression suite passed 134 tests, and local Qwen selected web search, opened a simulated Brave lead and cited its publisher excerpt. A live authenticated app run uses the student's locally configured key. [Launch setup](README.md#optional-live-web)

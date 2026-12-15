@@ -82,8 +82,8 @@ def decode_report_arrays(payload: dict) -> tuple[DraftInput, list[str]] | None:
     def reject_constant(value):
         raise ValueError("Nonstandard JSON constant")
 
-    for field in ("findings", "gaps"):
-        raw = data[field]
+    for name in ("findings", "gaps"):
+        raw = data[name]
         if isinstance(raw, str):
             if len(raw.encode("utf-8", errors="surrogatepass")) > 32768:
                 return None
@@ -93,8 +93,8 @@ def decode_report_arrays(payload: dict) -> tuple[DraftInput, list[str]] | None:
                 return None
             if not isinstance(raw, list):
                 return None
-            data[field] = raw
-            decoded.append(field)
+            data[name] = raw
+            decoded.append(name)
     if not decoded:
         return None
     try:

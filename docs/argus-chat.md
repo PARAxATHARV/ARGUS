@@ -1,6 +1,6 @@
 # ARGUS chat operating guide
 
-The intended branch is `phase2/partial-checkpoints`. The chat is the primary Streamlit page. Use the existing indexed corpus and installed Qwen3.5 4B. Follow the [launch instructions](../README.md#launch-argus-chat) from the repository root.
+Chat is the primary Streamlit page on `main`. Use the existing indexed corpus and installed Qwen3.5 4B. Follow the [launch instructions](../README.md#launch-argus-chat) from the repository root.
 
 ## Conversation and evidence
 
@@ -8,7 +8,7 @@ Use **New chat**, **Search conversations** and the recent or archived lists to m
 
 Chat history is stored under `artifacts/conversations/chat.sqlite3`. Set `ARGUS_CHAT_DB` to an alternate local path for isolated testing. The app uses a private local file, SQLite transactions and foreign keys. A bounded recent history is passed to the agent. Older turns remain accessible through a tool. The agent can save a recap with entity names, dates, source numbers and unresolved points. Retrieved excerpts and observed offsets stay in the citation registry. They can be reopened when prior tool outputs leave the model's context. Earlier answers provide context for follow-ups. Cited research must use eligible evidence observed in the active turn.
 
-The dedicated General conversation mode restricts the research tools. The initial tool-free general turn can stream actual text. With research enabled, the application shows live operational status and waits for an evidence-checked submission before showing the research text. Long or interrupted turns leave a recoverable saved prompt. Raw model reasoning and tool payloads are excluded from the activity view.
+General conversation can stream the first reply immediately. Research turns show live status while Qwen gathers evidence and submits cited findings. Long or interrupted turns leave a recoverable saved prompt. The activity view records tool actions and excludes raw prompts and payloads.
 
 | Tool | Purpose |
 | --- | --- |
@@ -22,6 +22,12 @@ The dedicated General conversation mode restricts the research tools. The initia
 | `submit_research` | Submit cited provisional claims, interpretations, possible conflicts and gaps. Citation identities and scopes are validated by the application. |
 
 Set **Research controls** to Auto, General conversation, Local research, Web search or Deep research. These settings grant capabilities. Qwen still chooses which to use. The baseline uses 6,144 context tokens, eight model calls, 12 tool calls and 90 seconds. Deep research allows ten calls, 16 tools and 120 seconds. Model loading is lazy and installed checkpoints are reused. The web request cap is four for ordinary research, six for Deep research. Tool results are bounded and longer runs may compact earlier tool text in the model prompt. The source registry retains the original excerpt.
+
+## Read claim checks
+
+**Check cited claims** is on by default for research. ARGUS validates citation provenance and batches the exact submitted text against each cited excerpt. It also checks the combined excerpts for findings that cite multiple passages, subject to the verifier's token limit. It reuses assessments for unchanged claim–citation pairs within the turn.
+
+A check appears beside the finding. It distinguishes textual support, insufficient evidence, possible contradiction, mixed signals and a check the verifier could not complete. Qwen gets one opportunity to revisit flagged factual findings when the turn budget allows. It can read more evidence, change the wording, or state the gap. The harness reserves time to submit and, when there is already evidence, can leave a call to correct invalid arguments. If the revision cannot finish, ARGUS can still show the last cited draft and its checks. Use **Regenerate** to run checks on an older reply.
 
 ## Add a document
 
@@ -61,7 +67,7 @@ The smoke program starts a separate temporary chat database and never modifies t
 
 ## Research limitations
 
-Chat findings remain provisional. NLI predicts textual support or contradiction for individual premise and claim pairs. It cannot certify a business claim, validate the semantic sufficiency of all citations, or decide legal ownership on its own. Comparable scopes and alternative explanations require explicit evidence. Document climate assessment applies the trained paragraph model to canonical source units and reports unassessed portions. Document-level accuracy remains unmeasured.
+Chat findings remain provisional. DeBERTa estimates whether the text supports the claim. Check the original sources for publication dates, entity roles, actual versus planned events and conflicting evidence. Document climate assessment uses the trained paragraph classifier. Its document-level accuracy remains unmeasured.
 
 Historical evaluation records are unchanged. The ten-case development baseline contains nine accepted drafts and one runtime error. Draft acceptance measures execution. Independent BMW fact-release validation and the examiner's held-out evaluation remain open. See [project status](../PROJECT_STATUS.md).
 

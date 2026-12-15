@@ -51,6 +51,20 @@ def validate(rows, corpus, snapshot, development, *, minimum=50):
                               for a in ("answerable", "partial", "unanswerable")}}
 
 
+def load_reviewed(path, corpus, snapshot, *, development_only=False):
+    raw = path.read_bytes()
+    rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    development = set() if development_only else {
+        normalized(c.question) for name in ("development-retrieval-checks.jsonl", "investigation-model-development.jsonl")
+        for c in load_checks(Path("data") / name)
+    }
+    if not development_only:
+        fresh = json.loads(Path("data/fresh-development-questions.json").read_text(encoding="utf-8"))
+        development.update(normalized(case["question"]) for case in fresh)
+    summary = validate(rows, corpus, snapshot, development, minimum=1 if development_only else 50)
+    return rows, {"gold_sha256": hashlib.sha256(raw).hexdigest(), **summary}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reviewed", type=Path, required=True)
@@ -60,15 +74,11 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("Choose a fresh manifest path")
-    raw = args.reviewed.read_bytes()
-    rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
-    development = {normalized(c.question) for name in ("development-retrieval-checks.jsonl",
-                   "investigation-model-development.jsonl") for c in load_checks(Path("data") / name)}
     corpus = Corpus(args.db, read_only=True)
     snapshot = corpus.research_snapshot(args.snapshot)
+    _, summary = load_reviewed(args.reviewed, corpus, snapshot)
     report = {"status": "review_metadata_and_citations_validated_not_semantic_certification",
-              "snapshot": snapshot, "gold_sha256": hashlib.sha256(raw).hexdigest(),
-              **validate(rows, corpus, snapshot, development),
+              "snapshot": snapshot, **summary,
               "limitations": ["Human independence, semantic distinctness, evidence completeness and relevance must be reviewed manually.",
                               "Exact duplicate check does not detect paraphrases.",
                               "Source-family separation and configuration lock require separate documented audit."]}

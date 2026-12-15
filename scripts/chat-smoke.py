@@ -2,11 +2,13 @@
 import argparse
 import asyncio
 import json
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from argus.chat_agent import ChatOptions, chat_turn
 from argus.conversation_store import ConversationStore, parse_attachment
+from argus.verifier import claim_status
 from argus.web_search import configured_provider
 
 CASES = (
@@ -56,7 +58,8 @@ async def main():
                       "seconds": result["seconds"], "tools": operations, "source_origins": evidence,
                       "web_access": result["web_access"], "web_status": result["web_status"],
                       "snapshot": result["snapshot"],
-                      "graph_generation": result["graph_generation"]}
+                      "graph_generation": result["graph_generation"],
+                      "claim_checks": Counter(claim_status(item) for item in result.get("items", []))}
             if args.show_replies:
                 output["reply"] = text
                 output["evidence"] = [s["title"] for s in result.get("sources", {}).values()]

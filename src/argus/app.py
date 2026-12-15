@@ -21,12 +21,13 @@ from argus.web_search import configured_provider
 st.set_page_config(page_title="ARGUS", layout="wide")
 st.sidebar.markdown("## :blue[ARGUS]")
 st.sidebar.caption("Independent academic research")
+navigation = st.sidebar.empty()
 load_style()
 store = open_store(Path(os.environ.get("ARGUS_CHAT_DB", str(DEFAULT_CHAT_DB))))
 provider = configured_provider()
 conversation_sidebar(store, provider)
-page = st.sidebar.selectbox("Workspace", ["Chat", "Investigate", "Evidence explorer", "Retrieval comparison",
-                                         "Relationship graph", "Upload documents", "Evaluation"], key="argus_page")
+page = navigation.selectbox("Workspace", ["Chat", "Investigate", "Evidence explorer", "Retrieval comparison",
+                                          "Relationship graph", "Upload documents", "Evaluation"], key="argus_page")
 if page == "Chat":
     chat_workspace(store, provider)
     st.stop()
