@@ -61,6 +61,8 @@ Open [ARGUS at localhost](http://localhost:8501). Start Ollama from its desktop 
 
 Use **Chat** for conversation, attached documents and tool-driven research. **Research controls** set tool permissions and preferences. The **Workspace** menu retains the investigator, canonical evidence, ranking comparison, graph, permanent uploads and recorded development measurements. For the source-backed answers, open **Evidence and citations**. **Research activity** shows the actual tools, calls and completion reason.
 
+Choose **System**, **Light**, or **Dark** from the theme control in the top-right app menu.
+
 ### Optional live web
 
 For Brave Search, run this in the same Mac Terminal tab that launches Streamlit. Paste the key at the hidden prompt. If you already exported `BRAVE_SEARCH_API_KEY` in that tab, set only the provider.

@@ -60,23 +60,8 @@ def safe_markdown(text):
 
 
 def load_style():
-    theme = st.sidebar.selectbox("Appearance", ("System", "Light", "Dark"), key="argus_theme")
     css = files("argus").joinpath("assets/styles.css").read_text()
-    st.html(f'<style>{css.replace("/* chosen theme */", style_override(theme))}</style>')
-
-
-def style_override(theme):
-    if theme == "Dark":
-        return ":root { color-scheme: dark; " + DARK + " }"
-    if theme == "Light":
-        return ":root { color-scheme: light; " + LIGHT + " }"
-    return ""
-
-
-LIGHT = ("--paper:#f7f8fb;--rail:#edf1f7;--panel:#fff;--line:#cfd9e6;--ink:#172438;"
-         "--muted:#45566d;--blue:#2456a1;--tint:#e5edfc;--focus:#226ad5;")
-DARK = ("--paper:#10151d;--rail:#141d29;--panel:#182333;--line:#334358;--ink:#f2f6fc;"
-        "--muted:#acc0d7;--blue:#a8c9ff;--tint:#213551;--focus:#8abbff;")
+    st.html(f"<style>{css}</style>")
 
 
 def conversation_sidebar(store, provider):

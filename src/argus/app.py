@@ -19,7 +19,7 @@ from argus.ui_components import chat_workspace, conversation_sidebar, graph_view
 from argus.web_search import configured_provider
 
 st.set_page_config(page_title="ARGUS", layout="wide")
-st.sidebar.markdown("## ARGUS")
+st.sidebar.markdown("## :blue[ARGUS]")
 st.sidebar.caption("Independent academic research")
 load_style()
 store = open_store(Path(os.environ.get("ARGUS_CHAT_DB", str(DEFAULT_CHAT_DB))))

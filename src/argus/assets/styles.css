@@ -1,67 +1,27 @@
-:root {
-    color-scheme: light dark;
-    --paper:#f7f8fb; --rail:#edf1f7; --panel:#fff; --line:#cfd9e6; --ink:#172438;
-    --muted:#45566d; --blue:#2456a1; --tint:#e5edfc; --focus:#226ad5;
-    --radius:10px; --reading-width:54rem; --space:1rem;
-    --ui-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+/* Streamlit controls the color palette, including menus and popovers. */
+.stApp .stMainBlockContainer {
+    max-width: 54rem;
+    padding: 3.4rem 1.6rem 2rem;
 }
-@media (prefers-color-scheme:dark) {
-    :root {
-        --paper:#10151d; --rail:#141d29; --panel:#182333; --line:#334358; --ink:#f2f6fc;
-        --muted:#acc0d7; --blue:#a8c9ff; --tint:#213551; --focus:#8abbff;
-    }
-}
-/* chosen theme */
-.stApp, [data-testid="stHeader"] { background:var(--paper); color:var(--ink); }
-[data-testid="stSidebar"] {
-    background:var(--rail); color:var(--ink); border-right:1px solid var(--line);
-}
-.stApp :is(h1,h2,h3,p,label,summary,button,input,textarea) { font-family:var(--ui-font); }
-.stApp :is(h1,h2,h3,p,label,summary) { color:var(--ink); }
-.stApp p { line-height:1.55; }
-.stApp [data-testid="stCaptionContainer"] p { color:var(--muted); }
-.stApp :is(a,a:visited) { color:var(--blue); text-underline-offset:.2em; }
-.stApp :is(button,input,textarea):focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
-.stApp :is([data-testid="stChatInput"],[data-baseweb="input"],[data-baseweb="select"] > div,details) {
-    background:var(--panel); color:var(--ink); border-color:var(--line); border-radius:var(--radius);
-}
-.stApp [data-testid="stBaseButton-secondary"] {
-    color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
-}
-.stApp [data-testid="stBaseButton-primary"] {
-    color:#fff; background:#2456a1; border:none; border-radius:var(--radius);
-}
-.stApp [data-testid="stBaseButton-primary"] p { color:#fff; }
-.stApp :is([data-testid="stChatInput"] textarea,input) { color:var(--ink); }
-.stApp [data-testid="stBottom"] > div { background:var(--paper); }
-.stApp .stMainBlockContainer { max-width:var(--reading-width); padding:3.4rem 1.6rem 2rem; }
-.stApp .stChatMessage {
-    color:var(--ink); padding:.85rem 1rem; border-radius:var(--radius); gap:.8rem;
-}
-.stApp .stChatMessage:has([data-testid="chatAvatarIcon-user"]) {
-    background:var(--tint);
-}
-.stApp .stChatMessage:has([data-testid="chatAvatarIcon-assistant"]) {
-    background:var(--panel); border:1px solid var(--line);
-}
-.stApp .stChatMessage .stMarkdown p { overflow-wrap:anywhere; }
-.stApp :is(table,pre) { max-width:100%; overflow:auto; }
-.stApp .st-key-argus_welcome { text-align:center; padding:min(10vh,6rem) 0 1.5rem; }
-.stApp .st-key-argus_welcome h1 { font-size:clamp(2rem,4vw,3rem); letter-spacing:-.038em; font-weight:650; }
-.stApp .st-key-argus_welcome .stButton { margin:.12rem auto; }
-.stApp [data-testid="stSidebar"] .stMarkdown h2 {
-    color:var(--blue); letter-spacing:.16em; font-size:1.2rem; font-weight:750;
-}
-.stApp [data-testid="stSidebar"] .stButton button { justify-content:flex-start; text-align:left; }
-.stApp [data-testid="stSidebar"] .stButton p { text-overflow:ellipsis; overflow:hidden; }
-.stApp :is([data-testid="stExpander"],[data-testid="stStatusWidget"]) { border-radius:var(--radius); }
-.stApp [data-testid="stText"] { white-space:pre-wrap; overflow-wrap:anywhere; }
-@media (max-width:640px) {
-    .stApp .stMainBlockContainer { padding:2.6rem .8rem 1.5rem; }
-    .stApp .stChatMessage { padding:.65rem; }
-    .stApp .st-key-argus_welcome { padding:2rem .15rem 1rem; }
-}
-.stApp .st-key-argus_transcript { max-height:min(65vh,42rem); }
-@media (max-width:640px) {
-    .stApp .st-key-argus_transcript { max-height:56vh; }
+
+.stApp .stChatMessage { padding: .85rem 1rem; gap: .8rem; }
+.stApp .stChatMessage .stMarkdown p { overflow-wrap: anywhere; }
+.stApp [data-testid="stCaptionContainer"] { opacity: .8; }
+.stApp :is(table, pre) { max-width: 100%; overflow: auto; }
+.stApp [data-testid="stText"] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.stApp .st-key-argus_transcript { max-height: min(65vh, 42rem); }
+
+.stApp .st-key-argus_welcome { text-align: center; padding: min(10vh, 6rem) 0 1.5rem; }
+.stApp .st-key-argus_welcome h1 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.038em; font-weight: 650; }
+.stApp .st-key-argus_welcome .stButton { margin: .12rem auto; }
+
+.stApp [data-testid="stSidebar"] .stMarkdown h2 { letter-spacing: .16em; font-size: 1.2rem; font-weight: 750; }
+.stApp [data-testid="stSidebar"] .stButton button { justify-content: flex-start; text-align: left; }
+.stApp [data-testid="stSidebar"] .stButton p { text-overflow: ellipsis; overflow: hidden; }
+
+@media (max-width: 640px) {
+    .stApp .stMainBlockContainer { padding: 2.6rem .8rem 1.5rem; }
+    .stApp .stChatMessage { padding: .65rem; }
+    .stApp .st-key-argus_transcript { max-height: 56vh; }
+    .stApp .st-key-argus_welcome { padding: 2rem .15rem 1rem; }
 }
