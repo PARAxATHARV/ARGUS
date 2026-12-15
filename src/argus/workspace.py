@@ -55,3 +55,23 @@ def store_upload(data: bytes, metadata: dict, root: Path) -> DocumentInput:
         if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
             raise ValueError("Existing upload bytes do not match content address")
     return entry
+
+
+def climate_document(corpus, snapshot, day, spans, classifier, *, max_units=60):
+    """Apply the existing paragraph checkpoint to bounded canonical source units."""
+    assessed = []
+    skipped = 0
+    for span in spans[:max_units]:
+        source = corpus.inspect(span["evidence_id"], snapshot=snapshot, as_of=day)
+        text = source["text"]
+        tokens = classifier.tokenizer(text, truncation=False, verbose=False).input_ids
+        if len(tokens) > 512:
+            skipped += 1
+            continue
+        assessed.append({"anchor": span["anchor"], "label": classifier.predict(text), "tokens": len(tokens)})
+    positive = sum(row["label"] == "climate_related" for row in assessed)
+    unassessed = len(spans) - len(assessed)
+    return {"label": ("Climate-related text found" if positive else
+                      "Incomplete" if unassessed else "No climate-related text found"),
+            "assessed": len(assessed), "unassessed": unassessed, "overlength": skipped,
+            "positive": positive, "units": assessed, "model": classifier.provenance}

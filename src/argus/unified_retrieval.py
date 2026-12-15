@@ -100,15 +100,15 @@ def graph_candidates(graph, query, fused, *, as_of, source_format, corpus, snaps
     return list(candidates.values()), paths, info
 
 
-def parent_context(corpus, hit, snapshot, as_of):
+def parent_context(corpus, hit, snapshot, as_of, *, side_chars=PARENT_SIDE_CHARS):
     source = corpus.inspect(hit["evidence_id"], snapshot=snapshot, as_of=as_of)
     start, end = hit["span_start"], hit["span_end"]
     text = source["text"]
     if not 0 <= start < end <= len(text) or hit["text"] != text[start:end] or hit["sha256"] != source["sha256"]:
         raise ValueError("Retrieved child differs from the original source")
     room = max(0, PARENT_MAX_CHARS - (end - start))
-    left = min(start, PARENT_SIDE_CHARS, room // 2)
-    right = min(len(text) - end, PARENT_SIDE_CHARS, room - left)
+    left = min(start, side_chars, room // 2)
+    right = min(len(text) - end, side_chars, room - left)
     a, b = start - left, end + right
     # Keep offsets exact; extend only within the stored parent span (page/section/row).
     return {**hit, "child_span_start": start, "child_span_end": end,
@@ -125,12 +125,15 @@ def overlaps(a, b):
 
 
 def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
-                     as_of: date | None = None, source_format=None, methods=METHODS, document_id=None):
+                     as_of: date | None = None, source_format=None, methods=METHODS, document_id=None,
+                     candidate_k=CANDIDATE_K, top_k=TOP_K, context_chars=PARENT_SIDE_CHARS):
     methods = validate_methods(methods)
+    if not 1 <= top_k <= min(8, candidate_k) or not 1 <= candidate_k <= 40 or not 0 <= context_chars <= 400:
+        raise ValueError("Invalid retrieval depth or context range")
     if graph is not None and graph.snapshot != snapshot:
         raise ValueError("Graph snapshot differs from retrieval snapshot")
     start = perf_counter()
-    scope = dict(snapshot=snapshot, as_of=as_of, source_format=source_format, top_k=CANDIDATE_K)
+    scope = dict(snapshot=snapshot, as_of=as_of, source_format=source_format, top_k=candidate_k)
     if document_id is not None:
         scope["document_id"] = document_id
     lexical = corpus.retrieve(query, "bm25", **scope)["hits"] if "bm25" in methods else []
@@ -144,22 +147,23 @@ def retrieve_unified(corpus, query, *, encoder, reranker, graph=None, snapshot,
         info = {"status": "not_selected", "generation": None, "seeds": [], "query_seeds": [],
                 "candidate_count": 0, "paths": 0, "traversals": 0, "expansion_limit_reached": False}
     fused = reciprocal_rank_fusion({"bm25": lexical, "dense": dense, "graph": graph_hits})
-    ranked = rerank_passages(query, fused, reranker) if fused else []
+    ranked = (rerank_passages(query, fused, reranker) if fused and reranker is not None
+              else [{**hit, "relevance_logit": None} for hit in fused])
     rank_by_id = {hit["chunk_id"]: i for i, hit in enumerate(ranked)}
     # Preserve a complete explicit-endpoint candidate path, if it fits. The
     # best path by learned relevance is not a verified relation or answer.
-    targeted = [p for p in paths if p["targeted"] and len(p["chunks"]) <= TOP_K]
+    targeted = [p for p in paths if p["targeted"] and len(p["chunks"]) <= top_k]
     selected = []
     if targeted:
         best = min(targeted, key=lambda p: sum(rank_by_id[k] for k in p["chunks"]) / len(p["chunks"]))
         for key in best["chunks"]:
-            selected.append(parent_context(corpus, ranked[rank_by_id[key]], snapshot, as_of))
+            selected.append(parent_context(corpus, ranked[rank_by_id[key]], snapshot, as_of, side_chars=context_chars))
     for hit in ranked:
-        if len(selected) >= TOP_K:
+        if len(selected) >= top_k:
             break
         if any(hit["chunk_id"] == old["chunk_id"] for old in selected):
             continue
-        expanded = parent_context(corpus, hit, snapshot, as_of)
+        expanded = parent_context(corpus, hit, snapshot, as_of, side_chars=context_chars)
         if any(overlaps(expanded, old) for old in selected):
             continue
         selected.append(expanded)

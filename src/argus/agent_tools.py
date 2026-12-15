@@ -1,0 +1,393 @@
+"""Read-only capabilities exposed to the chief conversational agent."""
+import asyncio
+import hashlib
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from datetime import date
+from functools import lru_cache
+from threading import RLock
+from typing import Annotated, Literal
+
+from langchain_core.tools import tool
+from pydantic import Field, StringConstraints
+
+from argus.agent import RunStop
+from argus.embeddings import MiniLM
+from argus.ner import DistilBertNER
+from argus.ranking import MiniLMReranker
+from argus.unified_retrieval import retrieve_unified
+from argus.verifier import DebertaNLI, MODEL_ID, MODEL_REVISION, source_for
+from argus.web_search import WebError, page_text, read_public_page, search_results, web_evidence
+from argus.workspace import document_spans
+
+Query = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+Claim = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+Reference = Annotated[int, Field(ge=1)]
+References = Annotated[list[Reference], Field(min_length=1, max_length=4)]
+SmallCount = Annotated[int, Field(ge=1, le=5)]
+NEURAL_LOCK = RLock()
+IO_WORKERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="argus-io")
+
+
+async def background(worker, *args):
+    return await asyncio.get_running_loop().run_in_executor(IO_WORKERS, partial(worker, *args))
+
+
+@lru_cache(maxsize=5)
+def model_resource(factory, path):
+    return factory(path)
+
+
+def with_models(worker):
+    # A timed-out UI request can leave a CPU inference finishing in its thread.
+    # Serialize local model work, including the first load.
+    with NEURAL_LOCK:
+        return worker()
+
+
+def narrow_cutoff(cutoff, requested):
+    if requested is None:
+        return cutoff
+    chosen = date.fromisoformat(requested)
+    return min(cutoff, chosen) if cutoff else chosen
+
+
+def local_source(run, citation, cutoff):
+    original = source_for(run.corpus, citation, run.snapshot, cutoff)
+    return {**citation, "origin": "local", "issuer": original["metadata"]["issuer"],
+            "snapshot": run.snapshot, "cutoff": cutoff.isoformat() if cutoff else None}
+
+
+def abbreviated(citation, number):
+    fields = ("origin", "title", "issuer", "publication_date", "anchor", "text")
+    return {"ref": number, **{k: citation[k] for k in fields}}
+
+
+def register(run, citation):
+    run.check_open()
+    number = run.store.register(run.chat, citation)
+    run.seen_sources.add(number)
+    return abbreviated(citation, number)
+
+
+def checked_source(run, reference):
+    source = run.store.source(run.chat, reference)
+    if not source or reference not in run.seen_sources:
+        raise ValueError(f"Evidence {reference} must be opened or returned in this turn")
+    if run.cutoff and (not source["publication_date"] or source["publication_date"] > run.cutoff.isoformat()):
+        raise ValueError("Evidence is outside the publication cutoff")
+    if source["origin"] == "local":
+        if run.corpus is None:
+            raise ValueError("Local corpus unavailable")
+        source_for(run.corpus, source, run.snapshot, run.cutoff)
+    else:
+        if hashlib.sha256(source["text"].encode()).hexdigest() != source["excerpt_sha256"]:
+            raise ValueError("Stored source excerpt changed")
+        if source["origin"] == "attachment":
+            attachment = run.store.attachment(run.chat, source["sha256"])
+            spans = attachment["spans"] if attachment else []
+            span = next((item for item in spans if item["anchor"] == source["anchor"]), None)
+            start, end = source["span_start"], source["span_end"]
+            if not span or not 0 <= start < end <= len(span["text"]) or span["text"][start:end] != source["text"]:
+                raise ValueError("The attachment citation differs from its stored passage")
+    return source
+
+
+def fetched(run, source):
+    return register(run, {**source, "excerpt_sha256": hashlib.sha256(source["text"].encode()).hexdigest()})
+
+
+def attachment_evidence(attachment, span, start, end):
+    return {"origin": "attachment", "issuer": "Conversation attachment", "title": attachment["name"],
+            "publication_date": None, "source_url": None, "sha256": attachment["hash"],
+            "evidence_id": hashlib.sha256((attachment["hash"] + span["anchor"]).encode()).hexdigest(),
+            "anchor": span["anchor"], "span_start": start, "span_end": end,
+            "text": span["text"][start:end]}
+
+
+def build_tools(run):
+    def begin(name):
+        run.check_open()
+        run.research_attempted = True
+        run.record("capability", tool=name)
+
+    @tool
+    async def search_local(query: Query, method: Literal["bm25", "dense", "hybrid"] = "bm25",
+                           candidate_k: Annotated[int, Field(ge=1, le=40)] = 16,
+                           top_k: SmallCount = 3, rerank: bool = True,
+                           document_id: str | None = None,
+                           source_format: Literal["pdf", "html", "csv"] | None = None,
+                           published_before: str | None = None,
+                           context_chars: Annotated[int, Field(ge=0, le=400)] = 100) -> dict:
+        """Search indexed documents. Choose bm25 for exact terms, dense for meaning, or hybrid for both. Add optional document, date or format filters. Search for alternate wording or counterevidence when useful."""
+        begin("search_local")
+        if run.corpus is None:
+            return {"status": "local_corpus_unavailable"}
+        try:
+            cutoff = narrow_cutoff(run.cutoff, published_before)
+            methods = ["bm25", "dense"] if method == "hybrid" else [method]
+            key = (query.casefold(), tuple(sorted(methods)), candidate_k, top_k, rerank, document_id,
+                   source_format, cutoff, context_chars)
+            if key in run.searches:
+                return {"status": "repeated_search", "hint": "Use the earlier hits or refine the search."}
+            run.searches.add(key)
+            def retrieve():
+                result = retrieve_unified(run.corpus, query, snapshot=run.snapshot, as_of=cutoff,
+                                          source_format=source_format, methods=methods, document_id=document_id,
+                                          candidate_k=candidate_k, top_k=top_k, context_chars=context_chars,
+                                          encoder=model_resource(MiniLM, run.model_cache) if "dense" in methods else None,
+                                          reranker=model_resource(MiniLMReranker, run.model_cache) if rerank else None)
+                return [local_source(run, hit, cutoff) for hit in result["hits"]]
+            hits = await background(with_models, retrieve)
+            answer = [register(run, hit) for hit in hits]
+            run.record("local_search", methods=methods, query=query, hits=[a["ref"] for a in answer],
+                       rerank=rerank, candidate_k=candidate_k, returned=len(answer), document_id=document_id)
+            return {"status": "found" if answer else "no_matches", "hits": answer}
+        except Exception as exc:
+            if isinstance(exc, RunStop):
+                raise
+            return run.problem("search_local", exc)
+
+    @tool
+    async def read_evidence(ref: Reference, context_chars: Annotated[int, Field(ge=0, le=400)] = 0) -> dict:
+        """Reopen an earlier numbered citation. Optionally request nearby exact text from the same local source span."""
+        begin("read_evidence")
+        source = run.store.source(run.chat, ref)
+        if not source or source["origin"] not in run.allowed_origins:
+            return {"status": "source_unavailable"}
+        try:
+            if run.cutoff and (not source["publication_date"] or source["publication_date"] > run.cutoff.isoformat()):
+                return {"status": "outside_publication_cutoff"}
+            if source["origin"] == "local":
+                if run.corpus is None:
+                    return {"status": "local_corpus_unavailable"}
+                original = source_for(run.corpus, source, run.snapshot, run.cutoff)
+                if context_chars:
+                    start = max(0, source["span_start"] - context_chars)
+                    end = min(len(original["text"]), source["span_end"] + context_chars)
+                    source = {**source, "span_start": start, "span_end": end, "text": original["text"][start:end]}
+                    return {"status": "found", "source": register(run, source)}
+            run.seen_sources.add(ref)
+            return {"status": "found", "source": abbreviated(checked_source(run, ref), ref)}
+        except Exception as exc:
+            if isinstance(exc, RunStop):
+                raise
+            return run.problem("read_evidence", exc)
+
+    @tool
+    async def inspect_document(document_id: Query, anchor: str | None = None,
+                               offset: Annotated[int, Field(ge=0)] = 0) -> dict:
+        """List canonical anchors in a retrieved document, or open up to 1,200 characters at a specific anchor and offset."""
+        begin("inspect_document")
+        if run.corpus is None:
+            return {"status": "local_corpus_unavailable"}
+        spans = document_spans(run.corpus, run.snapshot, document_id, run.cutoff)
+        if anchor is None:
+            return {"anchors": spans[offset:offset + 18], "has_more": len(spans) > offset + 18}
+        match = next((span for span in spans if span["anchor"] == anchor), None)
+        if match is None:
+            return {"status": "unknown_anchor"}
+        original = run.corpus.inspect(match["evidence_id"], snapshot=run.snapshot, as_of=run.cutoff)
+        excerpt = original["text"][offset:offset + 1200]
+        if not excerpt:
+            return {"status": "offset_outside_passage"}
+        meta = original["metadata"]
+        citation = {**original, **{k: meta[k] for k in ("title", "source_url", "publication_date")},
+                    "span_start": offset, "span_end": offset + len(excerpt), "text": excerpt}
+        citation.pop("metadata", None)
+        return {"source": register(run, local_source(run, citation, run.cutoff)),
+                "has_more": offset + len(excerpt) < len(original["text"])}
+
+    @tool
+    async def search_relationships(seed: Query, target: Query | None = None,
+                                   depth: Annotated[int, Field(ge=1, le=3)] = 2,
+                                   limit: Annotated[int, Field(ge=1, le=3)] = 2,
+                                   published_before: str | None = None) -> dict:
+        """Traverse extracted relationship candidates starting at a named entity, optionally toward a target. Each edge has evidence and direction. Paths alone do not prove ownership, shipments or causation."""
+        begin("search_relationships")
+        if run.graph is None:
+            return {"status": "matching_graph_unavailable"}
+        try:
+            cutoff = narrow_cutoff(run.cutoff, published_before)
+            result = run.graph.search(seed, target=target, depth=depth, limit=limit, as_of=cutoff)
+            paths = []
+            for path in result["paths"]:
+                steps = []
+                for item in path["steps"]:
+                    edge = item["assertion"]
+                    fields = ("subject", "predicate", "object", "polarity", "modality", "time_text")
+                    steps.append({**{k: edge[k] for k in fields}, "forward": item["forward"],
+                                  "source": register(run, local_source(run, edge["source"], cutoff))})
+                paths.append({"entities": path["entities"], "steps": steps})
+            run.record("graph_search", seed=seed, target=target, depth=depth, paths=len(paths))
+            return {"status": result["status"], "paths": paths}
+        except Exception as exc:
+            if isinstance(exc, RunStop):
+                raise
+            return run.problem("search_relationships", exc)
+
+    @tool
+    async def inspect_attachment(attachment_id: str | None = None, segment: Annotated[int, Field(ge=0)] = 0,
+                                 offset: Annotated[int, Field(ge=0)] = 0,
+                                 count: Annotated[int, Field(ge=1, le=3)] = 3) -> dict:
+        """List chat attachments or read up to three consecutive segments (pages, sections or CSV rows). Check total segments before claiming all the file is covered."""
+        begin("inspect_attachment")
+        if run.cutoff:
+            return {"status": "attachment_publication_date_unknown_under_cutoff"}
+        if attachment_id is None:
+            return {"attachments": run.store.attachments(run.chat)[:10]}
+        attachment = run.store.attachment(run.chat, attachment_id)
+        if not attachment or segment >= len(attachment["spans"]):
+            return {"status": "unknown_attachment_or_segment"}
+        sources = []
+        subset = attachment["spans"][segment:segment + (1 if offset else count)]
+        for index, span in enumerate(subset, segment):
+            end = min(len(span["text"]), offset + (1300 if len(subset) == 1 else 600))
+            if offset >= end:
+                return {"status": "offset_outside_passage"}
+            source = fetched(run, attachment_evidence(attachment, span, offset, end))
+            run.record("attachment_read", ref=source["ref"], segment=index)
+            sources.append({**source, "segment": index, "more_text": end < len(span["text"])})
+        return {"sources": sources, "segments": len(attachment["spans"]),
+                "next_segment": segment + len(subset) if segment + len(subset) < len(attachment["spans"]) else None}
+
+    @tool
+    async def search_web(query: Query, limit: Annotated[int, Field(ge=1, le=4)] = 3,
+                         published_before: str | None = None) -> dict:
+        """Find current public sources, preferably primary sources. Only send public search terms. Returns provider excerpts; inspect the source for exact wording."""
+        begin("search_web")
+        if not run.provider:
+            run.record("web_unavailable")
+            return {"status": "web_provider_unconfigured"}
+        try:
+            cutoff = narrow_cutoff(run.cutoff, published_before)
+            key = ("web", query.casefold(), limit, cutoff)
+            if key in run.web_cache:
+                return run.web_cache[key]
+            if run.web_calls >= run.web_limit:
+                return {"status": "web_budget"}
+            run.web_calls += 1
+            run.record("web_request", operation="search", number=run.web_calls)
+            sources = await background(search_results, run.provider, query, limit, cutoff)
+            hits = [fetched(run, {**source, "cutoff": cutoff.isoformat() if cutoff else None}) for source in sources]
+            result = {"status": "found" if hits else "no_eligible_results", "hits": hits,
+                      "cutoff": str(cutoff) if cutoff else None}
+            run.web_cache[key] = result
+            run.record("web_results", references=[item["ref"] for item in hits])
+            return result
+        except (ValueError, OSError) as exc:
+            if isinstance(exc, RunStop):
+                raise
+            return run.problem("search_web", exc)
+
+    @tool
+    async def read_web_source(ref: Reference, offset: Annotated[int, Field(ge=0, le=120000)] = 0) -> dict:
+        """Read a public page from a web result seen in this turn. No arbitrary URLs. The offset selects text from the extracted page."""
+        begin("read_web_source")
+        try:
+            source = checked_source(run, ref)
+            if source["origin"] != "web":
+                return {"status": "not_a_web_reference"}
+            url = source["source_url"]
+            if url not in run.page_cache:
+                if run.web_calls >= run.web_limit:
+                    return {"status": "web_budget"}
+                run.web_calls += 1
+                run.record("web_request", operation="page", number=run.web_calls)
+                final_url, raw, content_type = await background(read_public_page, url)
+                title, publisher, day, text = page_text(raw, content_type)
+                if not text:
+                    raise WebError("No accessible text on the page")
+                run.page_cache[url] = (final_url, title, publisher, day, text[:122000])
+            final_url, title, publisher, day, text = run.page_cache[url]
+            # A search-engine date does not date the current body of a page.
+            cutoff = narrow_cutoff(run.cutoff, source.get("cutoff"))
+            if cutoff and (not day or day > cutoff.isoformat()):
+                return {"status": "page_date_unknown_or_outside_publication_cutoff"}
+            excerpt = text[offset:offset + 1500]
+            if not excerpt:
+                return {"status": "offset_outside_page"}
+            item = web_evidence(final_url, title or source["title"], publisher, day,
+                                run.started_at, excerpt, kind=f"page text at {offset}")
+            return {"source": fetched(run, {**item, "cutoff": cutoff.isoformat() if cutoff else None}),
+                    "has_more": offset + len(excerpt) < len(text)}
+        except (ValueError, OSError) as exc:
+            if isinstance(exc, RunStop):
+                raise
+            return run.problem("read_web_source", exc)
+
+    @tool
+    async def verify_claim(claim: Claim, refs: References) -> dict:
+        """Check atomic claim support with independent DeBERTa against exact cited excerpts. Interpret labels provisionally, compare scope and seek better evidence or revise when needed."""
+        begin("verify_claim")
+        try:
+            unique = list(dict.fromkeys(refs))
+            sources = [checked_source(run, ref) for ref in unique]
+            keys = [(claim, ref) for ref in unique]
+            needed = [(ref, source) for ref, source in zip(unique, sources) if (claim, ref) not in run.checks]
+            if run.verifier_pairs + len(needed) > 16:
+                return {"status": "verification_budget"}
+            run.verifier_pairs += len(needed)
+            def assess():
+                judge = model_resource(DebertaNLI, run.model_cache)
+                return [(ref, judge.predict(source["text"], claim) or "unassessed") for ref, source in needed]
+            for ref, label in await background(with_models, assess) if needed else []:
+                run.checks[claim, ref] = label
+                run.record("claim_check", ref=ref, label=label, model=MODEL_ID, revision=MODEL_REVISION)
+            return {"status": "provisional", "predictions": [{"ref": ref, "label": run.checks[key]}
+                    for ref, key in zip(unique, keys)], "note": "Check roles, periods, units and joint support yourself."}
+        except Exception as exc:
+            if isinstance(exc, RunStop):
+                raise
+            return run.problem("verify_claim", exc)
+
+    @tool
+    async def compare_evidence(first: Reference, second: Reference, proposition: Claim) -> dict:
+        """Compare two sources against a specific proposition. Then decide whether entity, scope, period, units, modality or revisions explain differences. NLI disagreement is provisional."""
+        begin("compare_evidence")
+        if first == second:
+            return {"status": "select_two_distinct_sources"}
+        comparison = await verify_claim.coroutine(proposition, [first, second])
+        if "predictions" in comparison:
+            run.record("comparison", refs=[first, second])
+        return comparison
+
+    @tool
+    async def extract_entities(ref: Reference) -> dict:
+        """Extract named entities from an observed source passage with the installed DistilBERT checkpoint."""
+        begin("extract_entities")
+        try:
+            source = checked_source(run, ref)
+            entities = await background(with_models, lambda: model_resource(
+                DistilBertNER, run.model_cache).mentions(source["text"]))
+            return {"entities": entities}
+        except Exception as exc:
+            if isinstance(exc, RunStop):
+                raise
+            return run.problem("extract_entities", exc)
+
+    @tool
+    def review_history(before: int | None = None) -> dict:
+        """Recover older conversation turns when names, dates or citations are missing from recent context. History is context, not evidence."""
+        rows = run.store.messages(run.chat, limit=6, before=before or run.history_before)
+        return {"messages": [{"id": row["id"], "role": row["role"], "text": row["text"][:450]} for row in rows]}
+
+    @tool
+    def remember_context(summary: Annotated[str, StringConstraints(max_length=1000)]) -> dict:
+        """Save a compact conversation recap for long chats. Preserve named entities, dates, source numbers, disputes and uncertainty. Summarize context without turning prior answers into evidence."""
+        run.memory = summary.strip()
+        return {"status": "memory_updated"}
+
+    tools = [review_history, remember_context] if run.has_history else []
+    if "local" in run.allowed_origins:
+        tools.extend([search_local, inspect_document, search_relationships])
+    if "attachment" in run.allowed_origins and run.attachment_names:
+        tools.append(inspect_attachment)
+    if "web" in run.allowed_origins:
+        tools.extend([search_web, read_web_source])
+    if run.allowed_origins:
+        tools.extend([read_evidence, extract_entities])
+        if run.verify:
+            tools.extend([verify_claim, compare_evidence])
+        tools.append(run.submission())
+    return tools

@@ -43,12 +43,34 @@ See [exact versus HNSW](docs/phase3-ann.md) for the student-run comparison and r
 
 The agent explicitly selects BM25, dense, graph or any combination in one tool; selected results share learned reranking and parent context. Always-all unified retrieval and legacy separate tools remain available for comparison. See [architecture decision and 4B validation](docs/decisions/006-agent-selected-retrieval.md). No corpus rebuild is required.
 
-## Launch the local Streamlit workspace
+## Launch ARGUS chat
 
-From the repository root with the indexed corpus, local model cache and Ollama running:
+Run from the repository root on Python 3.11. Install the UI group once. Include `--group training --group ann` in the same sync if you use the optional training and ANN commands. Keep Ollama running in the background.
 
 ```bash
-uv run --offline --frozen --no-sync python -m streamlit run src/argus/app.py --server.address 127.0.0.1 --server.port 8501
+git switch phase2/partial-checkpoints
+git pull --ff-only
+uv sync --frozen --group ui
+ollama list
+uv run --offline --frozen --no-sync \
+  python -m streamlit run src/argus/app.py \
+  --server.address 127.0.0.1 --server.port 8501
 ```
 
-If Streamlit is not installed, first run `uv sync --frozen --group ui` (may require network). Browse http://localhost:8501. The workspace includes investigation, canonical evidence, retrieval comparison, relationship paths, incremental upload and measured development-run display. Uploads add snapshots; graph building is separate, never silently reuse stale graphs. No validated fact-release policy or final examiner evaluation yet.
+Open [ARGUS at localhost](http://localhost:8501). Start Ollama from its desktop app or run `ollama serve` in a separate terminal if needed. Install the pinned model once with `ollama pull qwen3.5:4b` if it is missing. Chat and attachment analysis can run before a corpus exists. The local research tools reuse the development database and a matching graph when available. See [development acquisition](docs/bmw-development-corpus.md) for a fresh checkout. Existing users can keep their local corpus and graph.
+
+Use **Chat** for conversation, attached documents and tool-driven research. **Research controls** set tool permissions and preferences. The **Workspace** menu retains the investigator, canonical evidence, ranking comparison, graph, permanent uploads and recorded development measurements. For the source-backed answers, open **Evidence and citations**. **Research activity** shows the actual tools, calls and completion reason.
+
+### Optional live web
+
+For Tavily, set `ARGUS_WEB_PROVIDER=tavily` and supply `TAVILY_API_KEY` through your shell or local secret manager before launching. For an administrator-controlled SearXNG instance with JSON search enabled, set `ARGUS_WEB_PROVIDER=searxng` and `ARGUS_SEARXNG_URL`, for example `http://127.0.0.1:8888`. Enable **Allow external web requests** in the chat before a turn that can use the provider. The provider receives the query. Keep this off for sensitive conversations. See [.env.example](.env.example) and the [operating guide](docs/argus-chat.md) for setup and limitations.
+
+### Verify your checkout
+
+```bash
+uv run --offline --frozen --no-sync pytest -q
+uv run --offline --frozen --no-sync python scripts/chat-smoke.py \
+  --cases greeting general local followup attachment
+```
+
+See the [chat operating guide](docs/argus-chat.md) for the architecture, tool inventory, measured acceptance checks and current research limits. [Qwen and Deep Agents architecture decision](docs/decisions/008-conversational-chief-agent.md)

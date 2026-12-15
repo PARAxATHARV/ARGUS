@@ -197,8 +197,12 @@ def local_model(model_name: str, seconds: float, **kwargs) -> ChatOllama:
 
 
 def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_path=None,
-                        reserve_submission=False, recover_submission=None, decode_submission=None):
-    allowed_tools = {item.name for item in tools} | {"write_todos"}
+                        reserve_submission=False, recover_submission=None, decode_submission=None,
+                        requires_submission=None, on_activity=None, allow_todos=True,
+                        context_payload_chars=None):
+    allowed_tools = {item.name for item in tools}
+    if allow_todos:
+        allowed_tools.add("write_todos")
     if skill_path is not None:
         allowed_tools.add("read_file")
     register_harness_profile(
@@ -206,6 +210,7 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
         HarnessProfile(
             excluded_tools=frozenset({"ls", "write_file", "edit_file", "delete", "glob", "grep", "execute"}),
             general_purpose_subagent=GeneralPurposeSubagentProfile(enabled=False),
+            excluded_middleware=frozenset({"SummarizationMiddleware"}) if context_payload_chars else frozenset(),
         ),
     )
 
@@ -227,12 +232,31 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
         ]
         run.record("model_call", number=run.model_calls, tools=sorted(item.name for item in allowed),
                    submission_only=run.submission_only)
+        if on_activity:
+            on_activity("model_call", run.model_calls)
         if run.submission_only:
             return await handler(request.override(
                 tools=allowed,
                 messages=[*request.messages, HumanMessage(content="The search budget is ending. " + submission_message)],
             ))
-        return await handler(request.override(tools=allowed))
+        messages = request.messages
+        if context_payload_chars:
+            # Keep tool-call/result pairs intact. Old result text remains in the
+            # canonical registry and can be reopened by reference.
+            remainder = context_payload_chars
+            bounded = []
+            for item in reversed(messages):
+                size = len(str(item.content)) + len(str(getattr(item, "tool_calls", ())))
+                if isinstance(item, ToolMessage) and size > max(0, remainder):
+                    content = str(item.content)
+                    refs = re.findall(r'"ref"\s*:\s*(\d+)', content)
+                    item = item.model_copy(update={"content": "Earlier result compacted. "
+                        + ("Reopen evidence " + ", ".join(dict.fromkeys(refs)) if refs else "See recent tools or history.")})
+                    size = len(str(item.content))
+                remainder -= size
+                bounded.append(item)
+            messages = list(reversed(bounded))
+        return await handler(request.override(tools=allowed, messages=messages))
 
     @wrap_tool_call
     async def bound_tool(request, handler):
@@ -243,6 +267,8 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
         call = request.tool_call
         name = call["name"]
         run.record("tool_call", tool=name, number=run.tool_calls)
+        if on_activity:
+            on_activity("tool_call", name)
         if name not in allowed_tools or (run.submission_only and name != "submit_report") or (
             name == "read_file" and call["args"].get("file_path") != skill_path
         ):
@@ -273,7 +299,8 @@ def build_bounded_agent(model, run, tools, *, policy, submission_message, skill_
         last = state["messages"][-1]
         if not isinstance(last, AIMessage) or last.tool_calls or run.report is not None:
             return None
-        if run.requested_submission or run.model_calls >= run.limits.model_calls:
+        if (not submission_message or (requires_submission is not None and not requires_submission())
+                or run.requested_submission or run.model_calls >= run.limits.model_calls):
             return None
         run.requested_submission = True
         run.record("report_required")

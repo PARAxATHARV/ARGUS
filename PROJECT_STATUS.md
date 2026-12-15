@@ -1,5 +1,13 @@
 # Project status
 
+## Conversational application · 15 December 2026
+
+Streamlit now opens into a persistent chat backed by one local Qwen3.5 4B Deep Agent. The chief can reply directly, select contextual local retrieval and graph tools, inspect chat attachments, browse through an enabled Tavily or SearXNG provider and check claims with independent DeBERTa. Sources, canonical anchors, cutoffs and tool activity are visible in chat. The previous research pages and benchmark paths remain available.
+
+The branch started at `0a09040d0b117962f4f16f75ee21a7cad59f5fec4ea37ecc820340059a3a5f74` with 107 passing tests. The integrated suite passed 130 on the local Mac. The Qwen smoke recovered the cited Livent products and linked the Jetti Resources follow-up to Pinto Valley. It returned both rows of an attached CSV and exercised DeBERTa at the user's request. The web adapters and hybrid workflow passed mocked integration tests. No provider credentials or administrator-controlled SearXNG instance was configured for the live run. The web-enabled live checks displayed that limitation. The final hybrid prompt exhausted its tool budget after retrieving local evidence. No live web result or successful hybrid synthesis is claimed for that run.
+
+The local smoke used snapshot 41 and graph generation 6. No new training, graph promotion or corpus rebuild was needed. Chat claims remain provisional. The ten-case historical baseline still contains nine accepted drafts and one runtime error. Independent BMW release validation and examiner evaluation are open. [Operating guide](docs/argus-chat.md) · [Architecture decision](docs/decisions/008-conversational-chief-agent.md)
+
 ## Current model decision · 13 December 2026
 
 Published labels now supply the training, validation and test workflow. Both compact BERT encoders were fine-tuned locally. Climate paragraph detection scored .909 macro-F1 on 400 test examples. Three-way NLI scored .375 on 1,000 ANLI examples and called 306 unsupported examples entailed. The climate classifier is an optional source tag. The new NLI checkpoint remains experimental. Independently verified BMW question evaluation is still open.

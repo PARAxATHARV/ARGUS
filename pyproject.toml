@@ -34,7 +34,7 @@ ui = ["streamlit>=1.50,<2"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-argus = ["skills/*/SKILL.md"]
+argus = ["skills/*/SKILL.md", "assets/*.css"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

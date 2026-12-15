@@ -1,23 +1,36 @@
 """BMW ARGUS local research workspace."""
 import asyncio
 import json
+import os
 from datetime import date
 from pathlib import Path
 from time import perf_counter
 
 import streamlit as st
 
+from argus.conversation_store import DEFAULT_CHAT_DB
 from argus.corpus import Corpus
 from argus.investigator import DATABASE, MODEL_CACHE, TRACE_DIR, investigate, write_trace
 from argus.relationships import RelationshipIndex, graph_build
-from argus.workspace import document_rows, document_spans, store_upload
+from argus.workspace import climate_document, document_rows, document_spans, store_upload
+from argus.agent_tools import model_resource, with_models
 
-st.set_page_config(page_title="BMW ARGUS", page_icon="🔎", layout="wide")
-st.title("BMW ARGUS")
-st.caption("Local supply-chain evidence research · Academic prototype · Not affiliated with BMW")
-st.sidebar.header("Research workspace")
-page = st.sidebar.radio("Workspace", ["Investigate", "Evidence explorer", "Retrieval comparison",
-                                      "Relationship graph", "Upload documents", "Evaluation"])
+from argus.ui_components import chat_workspace, conversation_sidebar, graph_view, load_style, open_store
+from argus.web_search import configured_provider
+
+st.set_page_config(page_title="ARGUS", layout="wide")
+st.sidebar.markdown("## ARGUS")
+st.sidebar.caption("Independent academic research")
+load_style()
+store = open_store(Path(os.environ.get("ARGUS_CHAT_DB", str(DEFAULT_CHAT_DB))))
+provider = configured_provider()
+conversation_sidebar(store, provider)
+page = st.sidebar.selectbox("Workspace", ["Chat", "Investigate", "Evidence explorer", "Retrieval comparison",
+                                         "Relationship graph", "Upload documents", "Evaluation"], key="argus_page")
+if page == "Chat":
+    chat_workspace(store, provider)
+    st.stop()
+
 try:
     corpus = Corpus(DATABASE, read_only=True)
     latest = corpus.research_snapshot(None)
@@ -46,6 +59,11 @@ def show_source(citation, label):
             st.caption(f"Canonical character offsets: {citation['span_start']}–{citation['span_end']}")
         if citation.get("source_url"):
             st.markdown("[Open original source](" + citation["source_url"] + ")")
+
+
+def climate_model(path):
+    from argus.public_bert import PublicClassifier
+    return PublicClassifier(path, "climate")
 
 
 def download(label, value, filename):
@@ -145,15 +163,18 @@ elif page == "Evidence explorer":
             if graph:
                 with st.expander("Extracted entity mentions for this document"):
                     st.dataframe(graph.mentions(doc, as_of), hide_index=True)
-            run = Path("artifacts/labeled/climate/bert-01")
-            if (run / "fit.json").is_file() and st.button("Classify selected passage (trained climate BERT)"):
-                from argus.public_bert import PublicClassifier
+            run = next((candidate for name in ("final-01", "bert-01")
+                        if ((candidate := Path("artifacts/labeled/climate") / name) / "fit.json").is_file()), None)
+            if run and st.button("Assess the indexed document with climate BERT"):
                 try:
-                    classifier = PublicClassifier(run, "climate")
-                    length = len(classifier.tokenizer(passage["text"], truncation=False, verbose=False)["input_ids"])
-                    st.write({"label": classifier.predict(passage["text"]), "truncated": length > 512,
-                              "input_tokens": length, "provenance": classifier.provenance})
-                    st.caption("Paragraph classifier applied to a passage; not validated document-level classification.")
+                    with st.spinner("Assessing canonical source units…"):
+                        report = with_models(lambda: climate_document(corpus, snapshot, as_of, spans,
+                                             model_resource(climate_model, run)))
+                    st.write(report["label"])
+                    st.caption(f"{report['assessed']} assessed · {report['unassessed']} unassessed · "
+                               f"{report['overlength']} exceeded the token limit")
+                    st.dataframe(report["units"], hide_index=True)
+                    st.caption("Paragraph model applied to indexed source units. Document-level accuracy is unmeasured.")
                 except Exception as exc:
                     st.error(str(exc))
 
@@ -172,10 +193,18 @@ elif page == "Retrieval comparison":
             from argus.embeddings import MiniLM
             from argus.ranking import MiniLMReranker, retrieve_strategies
             with st.spinner("Retrieving and ranking passages…"):
-                encoder = MiniLM(MODEL_CACHE) if set(methods) - {"bm25"} else None
-                reranker = MiniLMReranker(MODEL_CACHE) if "rerank" in methods else None
-                results = retrieve_strategies(corpus, q, tuple(methods), encoder=encoder, reranker=reranker,
-                                              top_k=k, snapshot=snapshot, as_of=as_of)
+                def compare_methods():
+                    encoder = model_resource(MiniLM, MODEL_CACHE) if set(methods) - {"bm25"} else None
+                    reranker = model_resource(MiniLMReranker, MODEL_CACHE) if "rerank" in methods else None
+                    result = []
+                    for method in methods:
+                        started = perf_counter()
+                        ranked, = retrieve_strategies(corpus, q, (method,), encoder=encoder, reranker=reranker,
+                                                      top_k=k, snapshot=snapshot, as_of=as_of)
+                        result.append({**ranked, "elapsed_ms": (perf_counter() - started) * 1000, "top_k": k})
+                    return result
+
+                results = with_models(compare_methods)
                 st.session_state["comparison"] = {"query": q, "snapshot": snapshot,
                                                   "as_of": str(as_of), "results": results}
         except Exception as exc:
@@ -184,6 +213,8 @@ elif page == "Retrieval comparison":
         st.caption(f"{comparison['query']} · Snapshot {comparison['snapshot']} · Cutoff {comparison['as_of']}")
         for result in comparison["results"]:
             st.subheader(result["strategy"].upper())
+            if "elapsed_ms" in result:
+                st.caption(f"{result['elapsed_ms']:.1f} ms · {result['top_k']} requested passages · model loading excluded")
             for hit in result["hits"]:
                 show_source(hit, f"Rank {hit['rank']} · Score {hit.get('score')}")
         download("Download comparison", comparison, "retrieval-comparison.json")
@@ -215,7 +246,19 @@ elif page == "Relationship graph":
         edges = graph.edges(as_of)
         st.metric("Candidate assertions", len(edges))
         if edges:
-            st.dataframe([{k: e[k] for k in ("subject", "predicate", "object")} for e in edges], hide_index=True)
+            predicates = st.multiselect("Relationship types", sorted({e["predicate"] for e in edges}))
+            entities = sorted({e[key] for e in edges for key in ("subject", "object")})
+            entity = st.selectbox("Filter by entity", [None, *entities], format_func=lambda value: value or "All entities")
+            filtered = [e for e in edges if (not predicates or e["predicate"] in predicates)
+                        and (not entity or entity in (e["subject"], e["object"]))]
+            if filtered:
+                graph_view(filtered[:28])
+                if len(filtered) > 28:
+                    st.caption(f"Showing 28 of {len(filtered)} matching assertions. Filter for a narrower view.")
+                chosen = st.selectbox("Inspect an edge", list(range(len(filtered))),
+                                      format_func=lambda i: " → ".join(filtered[i][k] for k in
+                                                                        ("subject", "predicate", "object")))
+                show_source(filtered[chosen]["source"], "Selected assertion")
         with st.form("paths"):
             seed = st.text_input("Starting entity")
             target = st.text_input("Target entity (optional)")
@@ -237,7 +280,13 @@ elif page == "Relationship graph":
 elif page == "Upload documents":
     st.header("Incremental document upload")
     st.caption("PDF (text-based), HTML or UTF-8 CSV · 32 MiB limit · Files and source metadata stay local.")
+    active_chat = st.session_state.get("argus_active_chat")
+    candidates = store.attachments(active_chat) if active_chat else []
+    by_hash = {a["hash"]: a for a in candidates}
     with st.form("upload"):
+        selected_attachment = st.selectbox("Or use a chat attachment", [None, *by_hash],
+                                           format_func=lambda key: by_hash[key]["name"] if key else "Select a file")
+        confirm_attachment = st.checkbox("Confirm permanent indexing of the selected chat attachment")
         file = st.file_uploader("Source file", type=["pdf", "html", "htm", "csv"])
         doc_id = st.text_input("Stable document ID", help="Lowercase letters, digits, hyphens or underscores.")
         title = st.text_input("Source title")
@@ -253,11 +302,16 @@ elif page == "Upload documents":
         submit = st.form_submit_button("Validate and index", type="primary")
     if submit:
         try:
-            if file is None or published is None or not allowed:
+            attached = None
+            if selected_attachment:
+                if not confirm_attachment or file is not None:
+                    raise ValueError("Confirm the selected chat attachment and clear the separate file upload.")
+                attached = store.attachment(active_chat, selected_attachment, raw=True)
+            if (file is None and not attached) or published is None or not allowed:
                 raise ValueError("Provide a file, publication date and permission confirmation.")
             if published > date.today():
                 raise ValueError("Publication date must not be in the future.")
-            fmt = Path(file.name).suffix.lower().lstrip(".")
+            fmt = attached["format"] if attached else Path(file.name).suffix.lower().lstrip(".")
             fmt = "html" if fmt == "htm" else fmt
             metadata = {"document_id": doc_id, "format": fmt, "title": title, "issuer": issuer,
                         "source_url": url, "publication_date": published, "retrieved_date": date.today(),
@@ -266,8 +320,8 @@ elif page == "Upload documents":
                         "csv_key": key or None if fmt == "csv" else None}
             from argus.embeddings import MiniLM
             with st.spinner("Validating, parsing and embedding the document…"):
-                entry = store_upload(file.getvalue(), metadata, Path("artifacts/uploads"))
-                result = Corpus(DATABASE).ingest(entry, MiniLM(MODEL_CACHE))
+                entry = store_upload(attached["bytes"] if attached else file.getvalue(), metadata, Path("artifacts/uploads"))
+                result = with_models(lambda: Corpus(DATABASE).ingest(entry, model_resource(MiniLM, MODEL_CACHE)))
             st.success(f"Upload result: {result['status']} · Snapshot {result['snapshot']}")
             st.json(result)
             st.info("Select the new snapshot after reloading. A matching graph must be built separately; "
